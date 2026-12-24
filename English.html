@@ -1,0 +1,205 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>English | StudyPilot</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body class="subject-page english-page">
+
+    <!-- NAVIGATION -->
+    <nav class="subject-navbar">
+        <div class="brand">
+            <img src="logo.png" alt="StudyPilot Logo">
+            <h2>StudyPilot</h2>
+        </div>
+
+        <a href="index.html">← Back to Home</a>
+    </nav>
+
+    <!-- WELCOME -->
+    <header class="subject-hero">
+        <h1>English</h1>
+        <p>
+            Organize your English study sessions,
+            track your progress and achieve your goals.
+        </p>
+    </header>
+
+    <!-- TASK MANAGER -->
+    <main class="subject-content">
+
+        <div class="task-summary">
+
+            <div class="summary-card">
+                <h3>Total Tasks</h3>
+                <p id="total-tasks">0</p>
+            </div>
+
+            <div class="task-progress">
+                <div class="progress-info">
+                    <h3>Task Progress</h3>
+                    <span id="task-progress-text">0%</span>
+                </div>
+
+                <div class="progress-track">
+                    <div id="task-progress-fill"></div>
+                </div>
+            </div>
+
+            <div class="summary-card">
+                <h3>Pending</h3>
+                <p id="pending-tasks">0</p>
+            </div>
+
+            <div class="summary-card">
+                <h3>Completed</h3>
+                <p id="completed-tasks">0</p>
+            </div>
+
+        </div>
+
+        <section class="task-manager">
+
+            <h2>My English Tasks</h2>
+            <p>What do you need to accomplish?</p>
+
+            <input
+                type="text"
+                id="task-input"
+                placeholder="Enter an English task..."
+            >
+
+            <div class="task-options">
+
+                <div>
+                    <label for="task-date">Due date:</label>
+                    <input type="date" id="task-date">
+                </div>
+
+                <div>
+                    <label for="task-priority">Priority:</label>
+                    <select id="task-priority">
+                        <option value="high">High</option>
+                        <option value="medium" selected>Medium</option>
+                        <option value="low">Low</option>
+                    </select>
+                </div>
+
+            </div>
+
+            <button onclick="addTask()">Add Task</button>
+
+            <p id="task-counter">0 tasks remaining</p>
+
+            <h2>Pending Tasks</h2>
+            <ul id="task-list"></ul>
+
+            <div class="completed-section">
+                <h2>Completed Tasks</h2>
+
+                <button onclick="clearCompletedTasks()">
+                    Clear Completed Tasks
+                </button>
+
+                <ul id="completed-list"></ul>
+            </div>
+
+        </section>
+            
+<!-- STUDY TIMER -->
+<section class="study-timer">
+
+    <h2>My Study Timer</h2>
+    <p>Focus on one session at a time!</p>
+
+    <div class="timer-display" id="study-timer-display">
+        25:00
+    </div>
+
+    <label for="study-timer-custom">Choose your study time:</label>
+
+    <div class="custom-timer-input">
+        <input
+            type="number"
+            id="study-timer-custom"
+            min="1"
+            max="600"
+            value="25"
+            placeholder="Enter minutes"
+        >
+
+        <span>minutes</span>
+
+        <button type="button" id="timer-set-custom">
+            Set Time
+        </button>
+    </div>
+
+    <div class="timer-buttons">
+        <button type="button" id="timer-start">Start</button>
+        <button type="button" id="timer-pause">Pause</button>
+        <button type="button" id="timer-reset">Reset</button>
+    </div>
+
+    <p class="timer-session-count">
+        Completed sessions:
+        <strong id="timer-session-count">0</strong>
+    </p>
+
+</section>
+
+        <!-- ENGLISH QUICK NOTES -->
+        <section class="quick-notes">
+
+            <h2>My English Notes</h2>
+
+            <p>Save vocabulary, grammar rules and important reminders.</p>
+
+            <input
+                type="text"
+                id="english-note-title"
+                placeholder="Note title (e.g. Present Perfect)"
+            >
+
+            <textarea
+                id="english-note-content"
+                placeholder="Write your English notes here..."
+                rows="5"
+            ></textarea>
+
+            <button id="save-english-note" type="button">
+                Save Note
+            </button>
+
+            <button
+                id="cancel-english-note"
+                type="button"
+                style="display:none;"
+            >
+                Cancel
+            </button>
+
+            <h3>Saved Notes</h3>
+
+            <ul id="english-notes-list"></ul>
+
+        </section>
+
+    </main>
+
+    <footer>
+        <p>StudyPilot | Your studies. Your plan. Your progress.</p>
+          <p>❤❤لو انت بصيت كويس و بتقرا الرسالة دي, اطلع بدعوة حلوة منك لاختي الله يرحمها❤❤</p>
+    </footer>
+ 
+
+    <script src="english.js"></script>
+    <script src="language.js"></script>
+    <script src="study-timer.js"></script>
+ 
+</body>
+</html>
