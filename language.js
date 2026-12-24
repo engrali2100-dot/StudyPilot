@@ -1,55 +1,42 @@
 
-/* =====================================
-   STUDYPILOT LANGUAGE SYSTEM
+
+/* ==========================================
+   STUDYPILOT COMPLETE LANGUAGE SYSTEM
    English / Arabic
-===================================== */
+========================================== */
 
 const languageKey = "studypilotLanguage";
 
 const translations = {
 
+    // NAVIGATION
     "Home": "الرئيسية",
     "About Us": "من نحن",
     "Our Planner": "مخططنا",
     "How to Use": "طريقة الاستخدام",
     "Contact Us": "تواصل معنا",
     "← Back to Home": "العودة للرئيسية ←",
+    "Change Name": "تغيير الاسم",
 
+    // HOMEPAGE
     "WELCOME TO STUDYPILOT": "مرحبًا بك في StudyPilot",
     "Your studies. Your plan. Your progress.": "دراستك. خطتك. تقدمك.",
     "Take control of your academic life. Organize your responsibilities, plan your day, and make room for the things you love.": "تحكّم في حياتك الدراسية. نظّم مسؤولياتك، وخطّط ليومك، واترك وقتًا للأشياء التي تحبها.",
     "Explore Our Planner": "اكتشف مخططنا",
     "Student Workspaces": "مساحات عمل الطلاب",
-
     "About StudyPilot": "عن StudyPilot",
-    "We believe that staying organized should be simple. StudyPilot was created to help students organize their academic lives while making room for hobbies, personal activities and relaxation.": "نؤمن أن التنظيم يجب أن يكون بسيطًا. أُنشئ StudyPilot لمساعدة الطلاب على تنظيم حياتهم الدراسية مع تخصيص وقت للهوايات والأنشطة الشخصية والراحة.",
-    "Our goal is to make planning easier, more flexible and more enjoyable.": "هدفنا هو جعل التخطيط أسهل وأكثر مرونة ومتعة.",
-
     "Why StudyPilot?": "لماذا StudyPilot؟",
     "Organize": "نظّم",
-    "Keep your daily responsibilities organized.": "حافظ على تنظيم مسؤولياتك اليومية.",
     "Focus": "ركّز",
-    "Set goals and keep track of your priorities.": "حدّد أهدافك وتابع أولوياتك.",
     "Balance": "وازن",
-    "Make time for hobbies, breaks and yourself.": "خصّص وقتًا لهواياتك وراحتك ولنفسك.",
     "Progress": "تقدّم",
-    "Take small steps towards your goals.": "اتخذ خطوات صغيرة نحو أهدافك.",
-
-    "Meet Your StudyPilot Planner": "تعرّف على مخطط StudyPilot",
-    "Your daily life deserves a plan that works for you. Our planner helps you organize school, independent study, academy lessons, hobbies and breaks.": "تستحق حياتك اليومية خطة تناسبك. يساعدك مخططنا على تنظيم المدرسة والمذاكرة والدروس والهوايات وأوقات الراحة.",
-    "Customize your schedule and create a routine that fits your everyday life.": "خصّص جدولك وأنشئ روتينًا يناسب حياتك اليومية.",
     "How It Works": "كيف يعمل؟",
-
     "How to Use StudyPilot": "كيفية استخدام StudyPilot",
-    "01. Get Your Planner": "01. احصل على مخططك",
-    "Start with your StudyPilot planning PDF.": "ابدأ بملف التخطيط PDF من StudyPilot.",
-    "02. Customize Your Day": "02. خصّص يومك",
-    "Add your school schedule, lessons and activities.": "أضف جدول المدرسة والدروس والأنشطة.",
-    "03. Find Your Balance": "03. حقق التوازن",
-    "Include breaks, hobbies and personal goals.": "أضف أوقات الراحة والهوايات والأهداف الشخصية.",
-
     "Already using our online subject workspaces? You can access them here.": "هل تستخدم مساحات العمل الخاصة بالمواد؟ يمكنك الوصول إليها من هنا.",
+    "We'd Love to Hear From You!": "يسعدنا التواصل معك!",
+    "Stay tuned for our contact information.": "تابعنا لمعرفة معلومات التواصل.",
 
+    // SUBJECTS
     "Mathematics": "الرياضيات",
     "Science": "العلوم",
     "English": "اللغة الإنجليزية",
@@ -57,15 +44,13 @@ const translations = {
     "Arabic": "اللغة العربية",
     "Social Studies": "الدراسات الاجتماعية",
 
-    "We'd Love to Hear From You!": "يسعدنا التواصل معك!",
-    "Have a question, suggestion or feedback? Your opinion helps us improve StudyPilot.": "هل لديك سؤال أو اقتراح أو ملاحظة؟ رأيك يساعدنا على تطوير StudyPilot.",
-    "Stay tuned for our contact information.": "تابعنا لمعرفة معلومات التواصل.",
-
+    // TASK DASHBOARD
     "Total Tasks": "إجمالي المهام",
     "Task Progress": "تقدم المهام",
     "Pending": "قيد الانتظار",
     "Completed": "مكتملة",
 
+    // SUBJECT TASKS
     "My French Tasks": "مهامي في اللغة الفرنسية",
     "My Mathematics Tasks": "مهامي في الرياضيات",
     "My Science Tasks": "مهامي في العلوم",
@@ -73,6 +58,7 @@ const translations = {
     "My Arabic Tasks": "مهامي في اللغة العربية",
     "My Social Studies Tasks": "مهامي في الدراسات الاجتماعية",
 
+    "Organize your English study sessions, track your progress and achieve your goals.": "نظّم جلسات دراسة اللغة الإنجليزية، وتابع تقدمك، وحقق أهدافك.",
     "Organize your French study sessions, track your progress and achieve your goals.": "نظّم جلسات دراسة اللغة الفرنسية، وتابع تقدمك، وحقق أهدافك.",
 
     "What do you need to accomplish?": "ما الذي تريد إنجازه؟",
@@ -84,11 +70,15 @@ const translations = {
     "Enter an Arabic task...": "أدخل مهمة في اللغة العربية...",
     "Enter a Social Studies task...": "أدخل مهمة في الدراسات الاجتماعية...",
 
+    // TASK CONTROLS
     "Due date:": "تاريخ التسليم:",
     "Priority:": "الأولوية:",
     "High": "عالية",
     "Medium": "متوسطة",
     "Low": "منخفضة",
+    "HIGH": "عالية",
+    "MEDIUM": "متوسطة",
+    "LOW": "منخفضة",
 
     "Add Task": "إضافة مهمة",
     "Pending Tasks": "المهام قيد الانتظار",
@@ -109,47 +99,98 @@ const translations = {
     "DUE TOMORROW!": "موعدها غدًا!",
     "Due:": "موعد التسليم:",
 
-    "StudyPilot | Your studies. Your plan. Your progress.": "StudyPilot | دراستك. خطتك. تقدمك."
+    "No pending tasks. Great job!": "لا توجد مهام معلقة. أحسنت!",
+    "No completed tasks yet.": "لا توجد مهام مكتملة حتى الآن.",
+
+    // TIMER
+    "My Study Timer": "مؤقت المذاكرة",
+    "Focus on one session at a time!": "ركّز على جلسة واحدة في كل مرة!",
+    "Choose your study time:": "اختر مدة المذاكرة:",
+    "minutes": "دقائق",
+    "minute": "دقيقة",
+    "Enter minutes": "أدخل عدد الدقائق",
+    "Set Time": "تحديد الوقت",
+    "Start": "ابدأ",
+    "Pause": "إيقاف مؤقت",
+    "Reset": "إعادة ضبط",
+    "Completed sessions:": "الجلسات المكتملة:",
+    "Choose a time between 1 and 600 minutes.": "اختر مدة بين دقيقة واحدة و600 دقيقة.",
+    "Great work! Your study session is complete! 🎉": "عمل رائع! لقد أكملت جلسة المذاكرة! 🎉",
+
+    // NOTES
+    "My English Notes": "ملاحظاتي في اللغة الإنجليزية",
+    "Save vocabulary, grammar rules and important reminders.": "احفظ المفردات والقواعد والتذكيرات المهمة.",
+    "Note title (e.g. Present Perfect)": "عنوان الملاحظة (مثل المضارع التام)",
+    "Write your English notes here...": "اكتب ملاحظاتك في اللغة الإنجليزية هنا...",
+    "Save Note": "حفظ الملاحظة",
+    "Update Note": "تحديث الملاحظة",
+    "Cancel": "إلغاء",
+    "Saved Notes": "الملاحظات المحفوظة",
+    "No saved notes yet.": "لا توجد ملاحظات محفوظة حتى الآن.",
+    "Delete this note?": "هل تريد حذف هذه الملاحظة؟",
+    "Please enter both a title and note content.": "من فضلك أدخل عنوان الملاحظة ومحتواها.",
+
+    // ACHIEVEMENTS
+    "First Steps": "الخطوات الأولى",
+    "Getting Serious": "بدأت تأخذ الأمر بجدية",
+    "Bookworm": "محب القراءة",
+    "Dedicated Learner": "متعلم مجتهد",
+    "Study Expert": "خبير المذاكرة",
+    "All-Rounder": "متعدد المهارات",
+
+    // ALERTS
+    "Please enter your name first!": "من فضلك أدخل اسمك أولاً!",
+    "Untitled task": "مهمة بدون عنوان",
+
+    // FOOTER
+    "StudyPilot | Your studies. Your plan. Your progress.": "StudyPilot | دراستك. خطتك. تقدمك.",
+
+    // DARK MODE
+    "🌙 Dark Mode": "🌙 الوضع الداكن",
+    "☀️ Light Mode": "☀️ الوضع الفاتح"
 };
 
 
-/* GET SAVED LANGUAGE */
+/* ==========================================
+   LANGUAGE STORAGE
+========================================== */
 
 function getLanguage() {
     return localStorage.getItem(languageKey) || "en";
 }
 
 
-/* TRANSLATE TEXT */
+/* ==========================================
+   TRANSLATE TEXT
+========================================== */
 
 function translateText(text, language) {
-        const prayerArabic =
-        "لو انت بصيت كويس و بتقرا الرسالة دي, اطلع بدعوة حلوة منك لاختي الله يرحمها";
-
-    const prayerEnglish =
-        "If you took a moment to read this, please make a kind du'a for my sister. May Allah have mercy on her.";
 
     if (language === "en") {
-        return text.replace(prayerArabic, prayerEnglish);
-    }
 
-    if (language === "ar") {
-        return text;
-    }
-
-    if (language === "en") {
-        return text;
+        return text.replace(
+            "لو انت بصيت كويس و بتقرا الرسالة دي, اطلع بدعوة حلوة منك لاختي الله يرحمها",
+            "If you took a moment to read this, please make a kind du'a for my sister. May Allah have mercy on her."
+        );
     }
 
     const trimmed = text.trim();
     const normalized = trimmed.replace(/\s+/g, " ");
 
+    // Exact translations
     if (translations[normalized]) {
         return text.replace(trimmed, translations[normalized]);
     }
 
     let result = text;
 
+    // Prayer message
+    result = result.replace(
+        "لو انت بصيت كويس و بتقرا الرسالة دي, اطلع بدعوة حلوة منك لاختي الله يرحمها",
+        "لو قرأت هذه الرسالة، فلا تنسَ الدعاء لأختي. رحمها الله."
+    );
+
+    // Task counter
     result = result.replace(
         /(\d+)\s+tasks remaining/g,
         "$1 مهام متبقية"
@@ -160,17 +201,124 @@ function translateText(text, language) {
         "$1 مهمة متبقية"
     );
 
-    result = result.replace(/\s*\|\s*HIGH/g, " | عالية");
-    result = result.replace(/\s*\|\s*MEDIUM/g, " | متوسطة");
-    result = result.replace(/\s*\|\s*LOW/g, " | منخفضة");
-    result = result.replace(/\s*\|\s*Due:/g, " | موعد التسليم:");
-    result = result.replace(/\s*\|\s*No deadline/g, " | بدون موعد تسليم");
+    // Dynamic task priorities and dates
+    result = result.replace(/\bHIGH\b/g, "عالية");
+    result = result.replace(/\bMEDIUM\b/g, "متوسطة");
+    result = result.replace(/\bLOW\b/g, "منخفضة");
+
+    result = result.replace(/\bDue:/g, "موعد التسليم:");
+    result = result.replace(/\bNo deadline\b/g, "بدون موعد تسليم");
+
+    // Personalized welcome message
+    result = result.replace(
+        /^Welcome to StudyPilot,\s*(.+)!$/,
+        "مرحبًا بك في StudyPilot، $1!"
+    );
+
+    // Achievement messages
+    result = result.replace(
+        "🏆 CONGRATULATIONS! 🏆",
+        "🏆 تهانينا! 🏆"
+    );
+
+    result = result.replace(
+        "You've unlocked:",
+        "لقد حصلت على:"
+    );
 
     return result;
 }
 
 
-/* APPLY LANGUAGE */
+/* ==========================================
+   PRESERVE ORIGINAL TEXT
+========================================== */
+
+const originalTextNodes = new WeakMap();
+const originalAttributes = new WeakMap();
+
+function translateTextNode(node, language) {
+
+    if (!originalTextNodes.has(node)) {
+        originalTextNodes.set(node, node.nodeValue);
+    }
+
+    const original = originalTextNodes.get(node);
+
+    node.nodeValue = translateText(original, language);
+}
+
+
+function translateElementAttributes(element, language) {
+
+    const attributes = [
+        "placeholder",
+        "title",
+        "aria-label"
+    ];
+
+    attributes.forEach(function(attribute) {
+
+        if (!element.hasAttribute(attribute)) return;
+
+        let saved = originalAttributes.get(element);
+
+        if (!saved) {
+            saved = {};
+            originalAttributes.set(element, saved);
+        }
+
+        if (saved[attribute] === undefined) {
+            saved[attribute] = element.getAttribute(attribute);
+        }
+
+        element.setAttribute(
+            attribute,
+            translateText(saved[attribute], language)
+        );
+    });
+}
+
+
+/* ==========================================
+   TRANSLATE PAGE ELEMENTS
+========================================== */
+
+function translateElement(element, language) {
+
+    if (!element || element.nodeType !== Node.ELEMENT_NODE) {
+        return;
+    }
+
+    if (
+        element.tagName === "SCRIPT" ||
+        element.tagName === "STYLE" ||
+        element.tagName === "TEXTAREA"
+    ) {
+        return;
+    }
+
+    if (element.isContentEditable) return;
+
+    translateElementAttributes(element, language);
+
+    element.childNodes.forEach(function(node) {
+
+        if (node.nodeType === Node.TEXT_NODE) {
+
+            translateTextNode(node, language);
+
+        } else if (node.nodeType === Node.ELEMENT_NODE) {
+
+            translateElement(node, language);
+        }
+    });
+}
+
+
+/* ==========================================
+   APPLY LANGUAGE
+========================================== */
 
 function applyLanguage(language) {
 
@@ -180,47 +328,30 @@ function applyLanguage(language) {
     document.documentElement.dir =
         language === "ar" ? "rtl" : "ltr";
 
-    document.querySelectorAll("body *").forEach(function(element) {
-
-        element.childNodes.forEach(function(node) {
-
-            if (node.nodeType === Node.TEXT_NODE) {
-
-                if (node.originalEnglish === undefined) {
-                    node.originalEnglish = node.textContent;
-                }
-
-                node.textContent = translateText(
-                    node.originalEnglish,
-                    language
-                );
-            }
-        });
-
-        if (element.hasAttribute("placeholder")) {
-
-            if (element.originalPlaceholder === undefined) {
-                element.originalPlaceholder =
-                    element.getAttribute("placeholder");
-            }
-
-            element.setAttribute(
-                "placeholder",
-                translateText(element.originalPlaceholder, language)
-            );
-        }
-    });
+    translateElement(document.body, language);
 
     const button = document.getElementById("language-toggle");
 
     if (button) {
+
         button.textContent =
             language === "ar" ? "English" : "العربية";
     }
 }
 
 
-/* CREATE LANGUAGE BUTTON */
+/* ==========================================
+   AUTOMATIC TRANSLATION OF NEW CONTENT
+========================================== */
+
+let languageObserver = null;
+
+
+
+
+/* ==========================================
+   CREATE LANGUAGE BUTTON
+========================================== */
 
 function createLanguageButton() {
 
@@ -252,25 +383,30 @@ function createLanguageButton() {
 }
 
 
-/* TRANSLATE ALERTS AND PROMPTS */
+/* ==========================================
+   TRANSLATE ALERTS AND PROMPTS
+========================================== */
 
 const originalAlert = window.alert.bind(window);
 const originalConfirm = window.confirm.bind(window);
 const originalPrompt = window.prompt.bind(window);
 
 window.alert = function(message) {
+
     return originalAlert(
         translateText(String(message), getLanguage())
     );
 };
 
 window.confirm = function(message) {
+
     return originalConfirm(
         translateText(String(message), getLanguage())
     );
 };
 
 window.prompt = function(message, defaultValue) {
+
     return originalPrompt(
         translateText(String(message), getLanguage()),
         defaultValue
@@ -278,22 +414,9 @@ window.prompt = function(message, defaultValue) {
 };
 
 
-/* CONNECT TO THE EXISTING TASK SYSTEM */
-
-if (typeof window.showTasks === "function") {
-
-    const originalShowTasks = window.showTasks;
-
-    window.showTasks = function() {
-
-        originalShowTasks.apply(this, arguments);
-
-        applyLanguage(getLanguage());
-    };
-}
-
-
-/* START WHEN PAGE LOADS */
+/* ==========================================
+   PAGE INITIALIZATION
+========================================== */
 
 document.addEventListener("DOMContentLoaded", function() {
 
@@ -301,33 +424,47 @@ document.addEventListener("DOMContentLoaded", function() {
 
     applyLanguage(getLanguage());
 
+    startLanguageObserver();
+
 });
 
-// =========================
-// STUDYPILOT DARK MODE
-// =========================
+
+/* ==========================================
+   DARK MODE
+========================================== */
 
 function applyTheme() {
+
     const savedTheme = localStorage.getItem("studypilotTheme");
 
     if (savedTheme === "dark") {
+
         document.body.classList.add("dark-mode");
+
     } else {
+
         document.body.classList.remove("dark-mode");
     }
 
     const button = document.getElementById("themeToggle");
 
     if (button) {
+
         button.textContent =
-            savedTheme === "dark" ? "☀️ Light Mode" : "🌙 Dark Mode";
+            savedTheme === "dark"
+                ? "☀️ Light Mode"
+                : "🌙 Dark Mode";
     }
 }
 
+
 function createThemeButton() {
+
     if (document.getElementById("themeToggle")) return;
 
-    const navbar = document.querySelector(".navbar, .subject-navbar");
+    const navbar = document.querySelector(
+        ".navbar, .subject-navbar"
+    );
 
     if (!navbar) return;
 
@@ -348,8 +485,10 @@ function createThemeButton() {
         font-weight: bold;
     `;
 
-    button.addEventListener("click", function () {
-        const isDark = document.body.classList.toggle("dark-mode");
+    button.addEventListener("click", function() {
+
+        const isDark =
+            document.body.classList.toggle("dark-mode");
 
         localStorage.setItem(
             "studypilotTheme",
@@ -357,22 +496,27 @@ function createThemeButton() {
         );
 
         applyTheme();
+
     });
 
     navbar.appendChild(button);
 }
 
-document.addEventListener("DOMContentLoaded", function () {
+
+document.addEventListener("DOMContentLoaded", function() {
+
     createThemeButton();
+
     applyTheme();
+
 });
 
 
-// =========================
-// STUDYPILOT WELCOME SYSTEM
-// =========================
+/* ==========================================
+   WELCOME SYSTEM
+========================================== */
 
-document.addEventListener("DOMContentLoaded", function () {
+document.addEventListener("DOMContentLoaded", function() {
 
     const overlay = document.getElementById("welcomeOverlay");
     const nameInput = document.getElementById("visitorName");
@@ -384,12 +528,8 @@ document.addEventListener("DOMContentLoaded", function () {
         return;
     }
 
-    // LOAD SAVED INFORMATION
-
     const savedName = localStorage.getItem("studypilotVisitorName");
     const skipped = localStorage.getItem("studypilotWelcomeSkipped");
-
-    // SHOW OR UPDATE GREETING
 
     function showGreeting(name) {
 
@@ -400,6 +540,7 @@ document.addEventListener("DOMContentLoaded", function () {
         let greeting = document.getElementById("visitorGreeting");
 
         if (!greeting) {
+
             greeting = document.createElement("p");
             greeting.id = "visitorGreeting";
             greeting.className = "visitor-greeting";
@@ -415,40 +556,40 @@ document.addEventListener("DOMContentLoaded", function () {
 
         greeting.textContent =
             "Welcome to StudyPilot, " + name + "!";
+
     }
 
-    // EXISTING VISITOR
-
     if (savedName) {
+
         overlay.style.display = "none";
         showGreeting(savedName);
 
     } else if (skipped === "true") {
+
         overlay.style.display = "none";
     }
 
-    // SAVE OR CHANGE NAME
-
-    saveButton.addEventListener("click", function () {
+    saveButton.addEventListener("click", function() {
 
         const name = nameInput.value.trim();
 
         if (name === "") {
+
             alert("Please enter your name first!");
             return;
         }
 
         localStorage.setItem("studypilotVisitorName", name);
+
         localStorage.removeItem("studypilotWelcomeSkipped");
 
         overlay.style.display = "none";
 
         showGreeting(name);
+
     });
 
-    // ENTER KEY SUPPORT
-
-    nameInput.addEventListener("keydown", function (event) {
+    nameInput.addEventListener("keydown", function(event) {
 
         if (event.key === "Enter") {
             saveButton.click();
@@ -456,16 +597,13 @@ document.addEventListener("DOMContentLoaded", function () {
 
     });
 
-    // SKIP WELCOME
-
-    skipButton.addEventListener("click", function () {
+    skipButton.addEventListener("click", function() {
 
         localStorage.setItem("studypilotWelcomeSkipped", "true");
 
         overlay.style.display = "none";
-    });
 
-    // CHANGE NAME BUTTON
+    });
 
     if (navLinks && !document.getElementById("changeNameButton")) {
 
@@ -486,7 +624,7 @@ document.addEventListener("DOMContentLoaded", function () {
             font-weight: bold;
         `;
 
-        changeButton.addEventListener("click", function () {
+        changeButton.addEventListener("click", function() {
 
             nameInput.value =
                 localStorage.getItem("studypilotVisitorName") || "";
@@ -494,6 +632,7 @@ document.addEventListener("DOMContentLoaded", function () {
             overlay.style.display = "flex";
 
             nameInput.focus();
+
         });
 
         navLinks.appendChild(changeButton);
@@ -501,34 +640,43 @@ document.addEventListener("DOMContentLoaded", function () {
 
 });
 
-// =========================
-// BACK TO TOP BUTTON
-// =========================
 
-document.addEventListener("DOMContentLoaded", function () {
+/* ==========================================
+   BACK TO TOP
+========================================== */
+
+document.addEventListener("DOMContentLoaded", function() {
 
     const backToTop = document.createElement("button");
 
     backToTop.id = "backToTop";
     backToTop.type = "button";
     backToTop.innerHTML = "↑";
+
     backToTop.setAttribute("aria-label", "Back to top");
 
     document.body.appendChild(backToTop);
 
-    window.addEventListener("scroll", function () {
+    window.addEventListener("scroll", function() {
+
         if (window.scrollY > 300) {
+
             backToTop.classList.add("show");
+
         } else {
+
             backToTop.classList.remove("show");
         }
+
     });
 
-    backToTop.addEventListener("click", function () {
+    backToTop.addEventListener("click", function() {
+
         window.scrollTo({
             top: 0,
             behavior: "smooth"
         });
+
     });
 
 });
