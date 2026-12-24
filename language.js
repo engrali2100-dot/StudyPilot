@@ -123,6 +123,19 @@ function getLanguage() {
 /* TRANSLATE TEXT */
 
 function translateText(text, language) {
+        const prayerArabic =
+        "لو انت بصيت كويس و بتقرا الرسالة دي, اطلع بدعوة حلوة منك لاختي الله يرحمها";
+
+    const prayerEnglish =
+        "If you took a moment to read this, please make a kind du'a for my sister. May Allah have mercy on her.";
+
+    if (language === "en") {
+        return text.replace(prayerArabic, prayerEnglish);
+    }
+
+    if (language === "ar") {
+        return text;
+    }
 
     if (language === "en") {
         return text;
