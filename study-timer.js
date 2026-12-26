@@ -4,10 +4,13 @@
 // ==========================================
 
 
-// IDENTIFY CURRENT SUBJECT
-
+// ==========================================
+// SUBJECT IDENTIFICATION
+// ==========================================
+let breakDisplayInterval = null;
 function getTimerSubject() {
     const body = document.body;
+    
 
     if (body.classList.contains("math-page")) return "Mathematics";
     if (body.classList.contains("science-page")) return "Science";
@@ -22,8 +25,37 @@ function getTimerSubject() {
 const timerSubject = getTimerSubject();
 const timerStorageKey = "studyTimerState_" + timerSubject;
 
+const SESSION_HISTORY_KEY = "studyPilotSessionHistory";
+const BREAK_HISTORY_KEY = "studyPilotBreakHistory";
+const ACTIVE_BREAK_KEY = "studyPilotActiveBreak";
 
-// LOAD SAVED DATA SAFELY
+
+// ==========================================
+// SAFE STORAGE HELPERS
+// ==========================================
+
+function getStoredArray(key) {
+    try {
+        const saved = JSON.parse(localStorage.getItem(key));
+        return Array.isArray(saved) ? saved : [];
+    } catch (error) {
+        console.warn("Could not read storage:", key, error);
+        return [];
+    }
+}
+
+function saveStoredArray(key, array) {
+    try {
+        localStorage.setItem(key, JSON.stringify(array));
+    } catch (error) {
+        console.error("Could not save storage:", key, error);
+    }
+}
+
+
+// ==========================================
+// LOAD SAVED TIMER DATA
+// ==========================================
 
 function loadTimerData() {
     try {
@@ -50,7 +82,9 @@ if (!timerState || typeof timerState !== "object") {
 }
 
 
+// ==========================================
 // VALIDATE SAVED DATA
+// ==========================================
 
 timerState.duration = Number(timerState.duration);
 
@@ -98,7 +132,9 @@ if (
 }
 
 
-// SAVE DATA
+// ==========================================
+// SAVE TIMER DATA
+// ==========================================
 
 function saveTimerState() {
     try {
@@ -112,7 +148,9 @@ function saveTimerState() {
 }
 
 
+// ==========================================
 // FORMAT TIME
+// ==========================================
 
 function formatTimerTime(seconds) {
     seconds = Math.max(0, Math.floor(seconds));
@@ -128,7 +166,9 @@ function formatTimerTime(seconds) {
 }
 
 
+// ==========================================
 // UPDATE TIMER DISPLAY
+// ==========================================
 
 function updateTimerDisplay() {
     const display = document.getElementById("study-timer-display");
@@ -162,93 +202,195 @@ function updateTimerDisplay() {
 
 
 // ==========================================
-// ACHIEVEMENTS
+// STUDY SESSION HISTORY
 // ==========================================
 
-function checkNewAchievements() {
-    const badgeNames = {
-        firstSession: "First Steps",
-        fiveSessions: "Getting Serious",
-        bookworm: "Bookworm",
-        dedicated: "Dedicated Learner",
-        expert: "Study Expert",
-        allRounder: "All-Rounder"
-    };
+function recordCompletedStudySession() {
+    const history = getStoredArray(SESSION_HISTORY_KEY);
 
-    const subjects = [
-        "Mathematics",
-        "Science",
-        "English",
-        "French",
-        "Arabic",
-        "Social Studies"
-    ];
+    history.push(Date.now());
 
-    let total = 0;
-    let completedSubjects = 0;
-
-    subjects.forEach(function(subject) {
-        try {
-            const saved = JSON.parse(
-                localStorage.getItem("studyTimerState_" + subject)
-            );
-
-            const count = Number(saved?.achievementSessions) || 0;
-
-            total += count;
-
-            if (count > 0) {
-                completedSubjects++;
-            }
-
-        } catch (error) {
-            console.warn("Could not read achievements for " + subject, error);
-        }
-    });
-
-    const unlocked = [];
-
-    if (total >= 1) unlocked.push("firstSession");
-    if (total >= 5) unlocked.push("fiveSessions");
-    if (total >= 10) unlocked.push("bookworm");
-    if (total >= 25) unlocked.push("dedicated");
-    if (total >= 50) unlocked.push("expert");
-
-    if (completedSubjects === 6) {
-        unlocked.push("allRounder");
+    // Keep the most recent 500 records.
+    if (history.length > 500) {
+        history.splice(0, history.length - 500);
     }
 
-    const storageKey = "studyPilotUnlockedAchievements";
-
-    let previous = [];
-
-    try {
-        previous = JSON.parse(localStorage.getItem(storageKey)) || [];
-    } catch (error) {
-        previous = [];
-    }
-
-    const newBadges = unlocked.filter(function(badge) {
-        return !previous.includes(badge);
-    });
-
-    try {
-        localStorage.setItem(storageKey, JSON.stringify(unlocked));
-    } catch (error) {
-        console.error("Could not save achievements:", error);
-    }
-
-    newBadges.forEach(function(badge) {
-        alert(
-            "🏆 CONGRATULATIONS! 🏆\n\n" +
-            "You've unlocked: " + badgeNames[badge] + "!"
-        );
-    });
+    saveStoredArray(SESSION_HISTORY_KEY, history);
 }
 
 
 // ==========================================
-// FINISH SESSION
+// BREAK TRACKING
+// ==========================================
+
+function getActiveBreak() {
+    try {
+        const saved = JSON.parse(
+            localStorage.getItem(ACTIVE_BREAK_KEY)
+        );
+
+        if (
+            saved &&
+            Number.isFinite(Number(saved.startAt))
+        ) {
+            return saved;
+        }
+
+    } catch (error) {
+        console.warn("Could not load active break:", error);
+    }
+
+    return null;
+}
+
+
+function saveActiveBreak(breakData) {
+    try {
+        if (breakData) {
+            localStorage.setItem(
+                ACTIVE_BREAK_KEY,
+                JSON.stringify(breakData)
+            );
+        } else {
+            localStorage.removeItem(ACTIVE_BREAK_KEY);
+        }
+    } catch (error) {
+        console.error("Could not save break:", error);
+    }
+}
+
+
+function createBreakControls() {
+    const timerButtons = document.querySelector(".timer-buttons");
+
+    if (!timerButtons) return;
+
+    let breakButton = document.getElementById("timer-break");
+
+    if (!breakButton) {
+        breakButton = document.createElement("button");
+        breakButton.type = "button";
+        breakButton.id = "timer-break";
+        breakButton.textContent = "Start Break";
+
+        timerButtons.appendChild(breakButton);
+    }
+
+    let breakStatus = document.getElementById("timer-break-status");
+
+    if (!breakStatus) {
+        breakStatus = document.createElement("p");
+        breakStatus.id = "timer-break-status";
+        breakStatus.className = "timer-break-status";
+
+        timerButtons.insertAdjacentElement(
+            "afterend",
+            breakStatus
+        );
+    }
+
+    breakButton.addEventListener(
+        "click",
+        toggleBreakTracking
+    );
+
+    updateBreakDisplay();
+}
+
+
+function updateBreakDisplay() {
+    const breakButton = document.getElementById("timer-break");
+    const breakStatus = document.getElementById("timer-break-status");
+
+    if (!breakButton) return;
+
+    const activeBreak = getActiveBreak();
+
+    if (activeBreak) {
+        breakButton.textContent = "Finish Break";
+
+        const elapsed = Math.max(
+            0,
+            Date.now() - Number(activeBreak.startAt)
+        );
+
+        const elapsedMinutes = Math.floor(elapsed / 60000);
+
+        if (breakStatus) {
+            breakStatus.textContent =
+                "Break in progress: " + elapsedMinutes + " minute(s).";
+        }
+
+    } else {
+        breakButton.textContent = "Start Break";
+    }
+}
+
+
+function toggleBreakTracking() {
+    const activeBreak = getActiveBreak();
+    const breakStatus = document.getElementById("timer-break-status");
+
+    // Finish an existing break.
+    if (activeBreak) {
+        const now = Date.now();
+
+        const elapsed = now - Number(activeBreak.startAt);
+
+        const minimumBreakDuration = 5 * 60 * 1000;
+
+        saveActiveBreak(null);
+
+        if (elapsed >= minimumBreakDuration) {
+            const history = getStoredArray(BREAK_HISTORY_KEY);
+
+            history.push({
+                startedAt: Number(activeBreak.startAt),
+                finishedAt: now,
+                durationMs: elapsed,
+                afterSessionAt: activeBreak.afterSessionAt
+            });
+
+            if (history.length > 500) {
+                history.splice(0, history.length - 500);
+            }
+
+            saveStoredArray(BREAK_HISTORY_KEY, history);
+
+            if (breakStatus) {
+                breakStatus.textContent =
+                    "Break recorded! Enjoy getting back to your plans. 🎉";
+            }
+
+        } else {
+            if (breakStatus) {
+                breakStatus.textContent =
+                    "Break ended. A break needs at least 5 minutes to count.";
+            }
+        }
+
+        updateBreakDisplay();
+        return;
+    }
+
+    // Start a new break.
+    const sessionHistory = getStoredArray(SESSION_HISTORY_KEY);
+
+    const latestSession = sessionHistory.length
+        ? Number(sessionHistory[sessionHistory.length - 1])
+        : null;
+
+    saveActiveBreak({
+        startAt: Date.now(),
+        afterSessionAt: latestSession
+    });
+
+    updateBreakDisplay();
+}
+
+
+// ==========================================
+// FINISH STUDY SESSION
 // ==========================================
 
 function finishTimerSession() {
@@ -263,6 +405,9 @@ function finishTimerSession() {
 
     if (qualifiesForAchievement) {
         timerState.achievementSessions++;
+
+        // Record qualifying sessions for achievements.
+        recordCompletedStudySession();
     }
 
     timerState.activeSessionDuration = null;
@@ -270,9 +415,14 @@ function finishTimerSession() {
     saveTimerState();
     updateTimerDisplay();
 
-    alert("Great work! Your study session is complete! 🎉");
+    // Update dashboard count if it exists.
+    const dashboardCount = document.getElementById(
+        "study-sessions-count"
+    );
 
-    checkNewAchievements();
+    if (dashboardCount) {
+        dashboardCount.textContent = getDashboardStudySessions();
+    }
 }
 
 
@@ -508,6 +658,16 @@ function initializeStudyTimer() {
             changeStudyTimerDuration();
         }
     });
+
+    // Add break tracking controls.
+    createBreakControls();
+    if (breakDisplayInterval) {
+    clearInterval(breakDisplayInterval);
+}
+
+breakDisplayInterval = setInterval(function() {
+    updateBreakDisplay();
+}, 1000);
 
     // Restore running timer after refreshing.
     if (timerState.running && timerState.endAt) {

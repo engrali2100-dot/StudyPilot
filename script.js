@@ -6,19 +6,24 @@
 // LOAD TASKS
 let tasks = JSON.parse(localStorage.getItem("mathTasks")) || [];
 
+// FIX OLD TASK DATA AND PRESERVE CREATION DATES
 tasks = tasks.map(function(task) {
     if (typeof task === "string") {
         return {
             text: task,
             dueDate: "",
-            priority: "medium"
+            priority: "medium",
+            createdAt: null
         };
     }
 
     return {
-        text: task.text,
+        text: task.text || "Untitled task",
         dueDate: task.dueDate || "",
-        priority: task.priority || "medium"
+        priority: ["high", "medium", "low"].includes(task.priority)
+            ? task.priority
+            : "medium",
+        createdAt: task.createdAt || null
     };
 });
 
@@ -143,11 +148,21 @@ function addTask() {
         return;
     }
 
-    tasks.push({
+    let newTask = {
         text: taskText,
         dueDate: dateInput.value,
-        priority: priorityInput.value
-    });
+        priority: priorityInput.value,
+        createdAt: Date.now()
+    };
+
+    tasks.push(newTask);
+
+    if (window.StudyPilotTaskTracker) {
+        window.StudyPilotTaskTracker.recordTaskCreated(
+            newTask,
+            "Mathematics"
+        );
+    }
 
     saveTasks();
 
@@ -287,20 +302,20 @@ function showTasks() {
             date.textContent = " | No deadline";
         }
 
-    // DEADLINE WARNINGS
+        // DEADLINE WARNINGS
 
-let warning = document.createElement("strong");
+        let warning = document.createElement("strong");
 
-if (task.dueDate && task.dueDate < today) {
-    warning.textContent = " OVERDUE!";
-    warning.className = "overdue";
-} else if (task.dueDate === today) {
-    warning.textContent = " DUE TODAY!";
-    warning.className = "due-today";
-} else if (task.dueDate === tomorrow) {
-    warning.textContent = " DUE TOMORROW!";
-    warning.className = "due-tomorrow";
-}
+        if (task.dueDate && task.dueDate < today) {
+            warning.textContent = " OVERDUE!";
+            warning.className = "overdue";
+        } else if (task.dueDate === today) {
+            warning.textContent = " DUE TODAY!";
+            warning.className = "due-today";
+        } else if (task.dueDate === tomorrow) {
+            warning.textContent = " DUE TOMORROW!";
+            warning.className = "due-tomorrow";
+        }
 
         // EDIT BUTTON
 
@@ -332,8 +347,27 @@ if (task.dueDate && task.dueDate < today) {
         // COMPLETE TASK
 
         checkbox.addEventListener("change", function() {
-            completedTasks.push(task.text);
+
+            let completedTask = {
+                text: task.text,
+                dueDate: task.dueDate || "",
+                priority: task.priority || "medium",
+                createdAt: task.createdAt || null,
+                completedAt: new Date().toISOString(),
+                subject: "Mathematics"
+            };
+
+            completedTasks.push(completedTask);
+
+            if (window.StudyPilotTaskTracker) {
+                window.StudyPilotTaskTracker.recordTaskCompleted(
+                    completedTask,
+                    "Mathematics"
+                );
+            }
+
             tasks.splice(index, 1);
+
             saveTasks();
             showTasks();
         });
@@ -342,14 +376,14 @@ if (task.dueDate && task.dueDate < today) {
 
         newTask.appendChild(checkbox);
         newTask.appendChild(taskName);
-newTask.appendChild(priority);
-newTask.appendChild(date);
+        newTask.appendChild(priority);
+        newTask.appendChild(date);
 
-if (warning.textContent !== "") {
-    newTask.appendChild(warning);
-}
+        if (warning.textContent !== "") {
+            newTask.appendChild(warning);
+        }
 
-newTask.appendChild(editButton);
+        newTask.appendChild(editButton);
         newTask.appendChild(deleteButton);
 
         taskList.appendChild(newTask);
@@ -360,7 +394,11 @@ newTask.appendChild(editButton);
     completedTasks.forEach(function(task) {
 
         let newTask = document.createElement("li");
-        newTask.textContent = "✓ " + task;
+
+        let taskText =
+            typeof task === "string" ? task : task.text;
+
+        newTask.textContent = "✓ " + taskText;
 
         completedList.appendChild(newTask);
     });
@@ -636,11 +674,13 @@ let mathNotes = JSON.parse(localStorage.getItem("mathNotes")) || [];
 let editingMathNoteIndex = null;
 
 // SAVE NOTES
+
 function saveMathNotes() {
     localStorage.setItem("mathNotes", JSON.stringify(mathNotes));
 }
 
 // DISPLAY NOTES
+
 function showMathNotes() {
     let notesList = document.getElementById("math-notes-list");
 
@@ -691,6 +731,7 @@ function showMathNotes() {
 }
 
 // ADD OR UPDATE NOTE
+
 function saveMathNote() {
     let titleInput = document.getElementById("math-note-title");
     let contentInput = document.getElementById("math-note-content");
@@ -727,6 +768,7 @@ function saveMathNote() {
 }
 
 // EDIT NOTE
+
 function editMathNote(index) {
     let titleInput = document.getElementById("math-note-title");
     let contentInput = document.getElementById("math-note-content");
@@ -745,6 +787,7 @@ function editMathNote(index) {
 }
 
 // CANCEL EDITING
+
 function cancelMathNoteEdit() {
     let titleInput = document.getElementById("math-note-title");
     let contentInput = document.getElementById("math-note-content");
@@ -761,6 +804,7 @@ function cancelMathNoteEdit() {
 }
 
 // DELETE NOTE
+
 function deleteMathNote(index) {
     if (!confirm("Are you sure you want to delete this note?")) return;
 
@@ -771,6 +815,7 @@ function deleteMathNote(index) {
 }
 
 // INITIALIZE QUICK NOTES
+
 document.addEventListener("DOMContentLoaded", function() {
     showMathNotes();
 

@@ -117,8 +117,8 @@ try {
 }
 
 if (achievementsCount) {
-    achievementsCount.textContent =
-        unlockedAchievements.length + " / 6";
+   achievementsCount.textContent =
+    unlockedAchievements.length + " / 100";
 }
 // ==========================================
 // TASK COUNTERS

@@ -9,13 +9,14 @@ let tasks = JSON.parse(localStorage.getItem("scienceTasks")) || [];
 let completedTasks =
     JSON.parse(localStorage.getItem("completedScienceTasks")) || [];
 
-// FIX OLD TASK DATA
+
 tasks = tasks.map(function(task) {
     if (typeof task === "string") {
         return {
             text: task,
             dueDate: "",
-            priority: "medium"
+            priority: "medium",
+            createdAt: null
         };
     }
 
@@ -24,9 +25,11 @@ tasks = tasks.map(function(task) {
         dueDate: task.dueDate || "",
         priority: ["high", "medium", "low"].includes(task.priority)
             ? task.priority
-            : "medium"
+            : "medium",
+        createdAt: task.createdAt || null
     };
 });
+
 
 // SAVE TASKS
 function saveTasks() {
@@ -81,11 +84,22 @@ function addTask() {
         return;
     }
 
-    tasks.push({
-        text: taskText,
-        dueDate: dateInput.value,
-        priority: priorityInput.value
-    });
+    
+const newTask = {
+    text: taskText,
+    dueDate: dateInput.value,
+    priority: priorityInput.value,
+    createdAt: Date.now()
+};
+
+tasks.push(newTask);
+
+if (window.StudyPilotTaskTracker) {
+    window.StudyPilotTaskTracker.recordTaskCreated(
+        newTask,
+        "Science"
+    );
+}
 
     saveTasks();
 
@@ -216,9 +230,27 @@ function showTasks() {
 
         // COMPLETE TASK
         checkbox.addEventListener("change", function() {
-            completedTasks.push(task.text);
+           
+const completedTask = {
+    text: task.text,
+    dueDate: task.dueDate || "",
+    priority: task.priority || "medium",
+    createdAt: task.createdAt || null,
+    completedAt: new Date().toISOString(),
+    subject: "Science"
+};
 
-            tasks.splice(index, 1);
+completedTasks.push(completedTask);
+
+if (window.StudyPilotTaskTracker) {
+    window.StudyPilotTaskTracker.recordTaskCompleted(
+        completedTask,
+        "Science"
+    );
+}
+
+tasks.splice(index, 1);
+
 
             saveTasks();
             showTasks();

@@ -3,6 +3,7 @@ document.addEventListener("DOMContentLoaded", function() {
 
     const examForm = document.getElementById("exam-form");
     const examList = document.getElementById("exam-list");
+    if (!examForm || !examList) return;
 
     const subjectInput = document.getElementById("exam-subject");
     const nameInput = document.getElementById("exam-name");

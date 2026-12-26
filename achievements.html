@@ -6,10 +6,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>StudyPilot - Achievement Center</title>
     <link rel="stylesheet" href="style.css">
-    
 </head>
-  
-</div>
+
 <body class="achievements-page">
 
     <nav class="navbar">
@@ -23,10 +21,11 @@
             <a href="index.html#student-tools">Workspaces</a>
         </div>
     </nav>
+
     <div class="achievement-logo">
-    <img src="achievements-logo.png"
-         alt="StudyPilot Achievement Center">
-</div>
+        <img src="achievements-logo.png"
+             alt="StudyPilot Achievement Center">
+    </div>
 
     <section class="achievement-center">
 
@@ -35,66 +34,67 @@
         <p>Every small step counts. Keep learning and collect your badges!</p>
 
         <div class="achievement-summary">
-            <h2 id="total-unlocked">0 / 6 Badges Unlocked</h2>
+            <h2 id="total-unlocked">0 / 6 Achievements Claimed</h2>
+
             <div class="achievement-progress">
                 <div id="achievement-progress-bar"></div>
             </div>
+
             <p id="total-sessions">Total study sessions: 0</p>
         </div>
 
-        <div class="achievement-grid">
-
-            <div class="achievement-card" id="first-session-card">
-                <div class="achievement-icon">🌟</div>
-                <h3>First Steps</h3>
-                <p>Complete your first study session.</p>
-                <span id="first-session-status">🔒 Locked</span>
-            </div>
-
-            <div class="achievement-card" id="bookworm-card">
-                <div class="achievement-icon">📚</div>
-                <h3>Bookworm</h3>
-                <p>Complete 10 study sessions.</p>
-                <span id="bookworm-status">🔒 Locked</span>
-            </div>
-
-            <div class="achievement-card" id="dedicated-card">
-                <div class="achievement-icon">🔥</div>
-                <h3>Dedicated Learner</h3>
-                <p>Complete 25 study sessions.</p>
-                <span id="dedicated-status">🔒 Locked</span>
-            </div>
-
-            <div class="achievement-card" id="expert-card">
-                <div class="achievement-icon">🏅</div>
-                <h3>Study Expert</h3>
-                <p>Complete 50 study sessions.</p>
-                <span id="expert-status">🔒 Locked</span>
-            </div>
-
-            <div class="achievement-card" id="all-rounder-card">
-                <div class="achievement-icon">🎯</div>
-                <h3>All-Rounder</h3>
-                <p>Complete a session in all six subjects.</p>
-                <span id="all-rounder-status">🔒 Locked</span>
-            </div>
-
-            <div class="achievement-card" id="five-sessions-card">
-                <div class="achievement-icon">🚀</div>
-                <h3>Getting Serious</h3>
-                <p>Complete 5 study sessions.</p>
-                <span id="five-sessions-status">🔒 Locked</span>
-            </div>
-
-        </div>
+        <div class="achievement-grid" id="achievement-grid"></div>
 
         <a href="index.html" class="main-button">Back to Home</a>
 
     </section>
-      <p>❤❤لو انت بصيت كويس و بتقرا الرسالة دي, اطلع بدعوة حلوة منك لاختي الله يرحمها❤❤</p>
 
+    <p class="achievement-memorial">
+        ❤❤لو انت بصيت كويس و بتقرا الرسالة دي, اطلع بدعوة حلوة منك لاختي الله يرحمها❤❤
+    </p>
+
+    <!-- ACHIEVEMENT CELEBRATION -->
+
+    <div class="achievement-overlay" id="achievement-overlay">
+
+        <div class="achievement-confetti" id="achievement-confetti"></div>
+
+        <div class="achievement-popup">
+
+            <div class="achievement-popup-label">
+                ✨ ACHIEVEMENT UNLOCKED ✨
+            </div>
+
+            <div class="achievement-popup-icon" id="popup-icon">
+                🏆
+            </div>
+
+            <div class="achievement-popup-rarity" id="popup-rarity">
+                COMMON
+            </div>
+
+            <h2 id="popup-title">Achievement Name</h2>
+
+            <p id="popup-description">
+                Achievement description goes here.
+            </p>
+
+            <p class="achievement-popup-message" id="popup-message">
+                You did it!
+            </p>
+
+            <button id="claim-achievement" class="claim-achievement-btn">
+                CLAIM ACHIEVEMENT
+            </button>
+
+            <p class="achievement-popup-footer">
+                Your achievement is waiting for you.
+            </p>
+
+        </div>
+    </div>
+    <script src="language.js"></script>
     <script src="achievements.js"></script>
-   
 
 </body>
 </html>
