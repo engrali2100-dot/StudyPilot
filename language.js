@@ -616,6 +616,53 @@ function translateText(text, language) {
 
 const originalTextNodes = new WeakMap();
 const originalAttributes = new WeakMap();
+function translateElementAttributes(element, language) {
+
+    const attributes = [
+        "placeholder",
+        "title",
+        "aria-label",
+        "alt"
+    ];
+
+    let saved = originalAttributes.get(element);
+
+    if (!saved) {
+        saved = {};
+        originalAttributes.set(element, saved);
+    }
+
+    attributes.forEach(function(attribute) {
+
+        if (!element.hasAttribute(attribute)) return;
+
+        const current = element.getAttribute(attribute);
+
+        if (!saved[attribute]) {
+            saved[attribute] = {
+                original: current,
+                translated: null
+            };
+        } else if (
+            saved[attribute].translated !== null &&
+            current !== saved[attribute].translated
+        ) {
+            saved[attribute].original = current;
+        }
+
+        const translated = translateText(
+            saved[attribute].original,
+            language
+        );
+
+        saved[attribute].translated = translated;
+
+        if (current !== translated) {
+            element.setAttribute(attribute, translated);
+        }
+
+    });
+}
 
 function translateTextNode(node, language) {
 
