@@ -276,6 +276,31 @@ async function verifyDeveloperAccess() {
     login.hidden = true;
     document.querySelector("main").hidden = false;
     document.getElementById("adminLogout").hidden = false;
+    const { data: factorData, error: factorListError } =
+    await supabaseClient.auth.mfa.listFactors();
+
+if (factorListError) {
+    errorBox.textContent = factorListError.message;
+    return;
+}
+
+const hasVerifiedTotp = factorData.totp?.some(
+    factor => factor.status === "verified"
+);
+
+if (!hasVerifiedTotp) {
+    let setupButton = document.getElementById("setupAdminMFAButton");
+
+    if (!setupButton) {
+        setupButton = document.createElement("button");
+        setupButton.id = "setupAdminMFAButton";
+        setupButton.textContent = "Set Up Two-Factor Authentication";
+        setupButton.onclick = setupAdminMFA;
+
+        document.getElementById("adminLogout")
+            .insertAdjacentElement("afterend", setupButton);
+    }
+}
 
     errorBox.textContent = "";
 
@@ -285,7 +310,78 @@ async function verifyDeveloperAccess() {
 
     refreshTimer = setInterval(loadDashboard, 30000);
 }
+async function setupAdminMFA() {
+    const { data, error } = await supabaseClient.auth.mfa.enroll({
+        factorType: "totp",
+        friendlyName: "StudyPilot Developer"
+    });
 
+    if (error) {
+        alert("MFA enrollment failed: " + error.message);
+        return;
+    }
+
+    const panel = document.createElement("section");
+    panel.id = "mfaSetupPanel";
+
+    panel.innerHTML = `
+        <h2>Set Up Two-Factor Authentication</h2>
+        <p>Scan this QR code with Google Authenticator.</p>
+        <img id="mfaQRCode" alt="Authenticator QR Code"
+             style="width:220px;max-width:100%;">
+        <p>Enter the six-digit code shown in your app:</p>
+        <input id="mfaCode"
+               type="text"
+               inputmode="numeric"
+               maxlength="6"
+               placeholder="000000">
+        <button id="verifyMFAButton">Verify Code</button>
+        <p id="mfaMessage"></p>
+    `;
+
+    document.querySelector("main").prepend(panel);
+
+    panel.querySelector("#mfaQRCode").src = data.totp.qr_code;
+
+    const factorId = data.id;
+
+    panel.querySelector("#verifyMFAButton").onclick = async () => {
+        const code = panel.querySelector("#mfaCode").value.trim();
+        const message = panel.querySelector("#mfaMessage");
+
+        if (!/^\d{6}$/.test(code)) {
+            message.textContent = "Enter a valid six-digit code.";
+            return;
+        }
+
+        const { data: challenge, error: challengeError } =
+            await supabaseClient.auth.mfa.challenge({
+                factorId
+            });
+
+        if (challengeError) {
+            message.textContent = challengeError.message;
+            return;
+        }
+
+        const { error: verifyError } =
+            await supabaseClient.auth.mfa.verify({
+                factorId,
+                challengeId: challenge.id,
+                code
+            });
+
+        if (verifyError) {
+            message.textContent = "Verification failed. Try again.";
+            return;
+        }
+
+        panel.innerHTML = `
+            <h2>Two-Factor Authentication Enabled!</h2>
+            <p>Your authenticator has been successfully verified.</p>
+        `;
+    };
+}
 // ==========================================
 // HELPERS
 // ==========================================
