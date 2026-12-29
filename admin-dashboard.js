@@ -467,7 +467,7 @@ function renderPopularPages(rows) {
 
     table.appendChild(header);
 
-    rows.forEach(item => {
+    rows.slice(0, 3).forEach(item => {
         const row = document.createElement("tr");
 
         row.appendChild(createCell(item.page_path));
