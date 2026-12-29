@@ -588,21 +588,17 @@ async function verifyDeveloperAccess() {
         const { data: aalData, error: aalError } =
             await supabaseClient.auth.mfa.getAuthenticatorAssuranceLevel();
 
-        if (aalError) {
-            throw aalError;
-        }
+        if (aalError) throw aalError;
 
         if (aalData.currentLevel !== "aal2") {
             throw new Error("MFA verification is required.");
         }
 
         const { data, error } = await supabaseClient.rpc(
-            "is_developer_admin"
+            "is_registered_developer"
         );
 
-        if (error) {
-            throw error;
-        }
+        if (error) throw error;
 
         if (data !== true) {
             await supabaseClient.auth.signOut();
@@ -620,20 +616,16 @@ async function verifyDeveloperAccess() {
 
         gate.hidden = true;
         login.hidden = true;
-
         document.querySelector("main").hidden = false;
-
         document.getElementById("adminLogout").hidden = false;
 
         await loadDashboard();
 
         stopDashboardRefresh();
-
         refreshTimer = setInterval(loadDashboard, 30000);
 
     } catch (error) {
         gate.hidden = false;
-
         gate.innerHTML = `
             <h2>Access Verification Failed</h2>
             <p id="mfaMessage"></p>
@@ -642,7 +634,6 @@ async function verifyDeveloperAccess() {
         showMFAMessage(error.message);
     }
 }
-
 // ==========================================
 // LOGOUT
 // ==========================================
