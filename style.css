@@ -2857,3 +2857,30 @@ body.dark-mode .achievement-rarity-heading {
     text-align: center;
     margin: 8px 0 15px;
 }
+
+/* ==========================================
+   LOGOUT BUTTON
+========================================== */
+
+.logout-button {
+    padding: 9px 18px;
+    background: #3989E8;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.logout-button:hover {
+    background: #2878C8;
+    transform: translateY(-1px);
+}
+
+.logout-button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+}
