@@ -369,8 +369,7 @@ async function loadDashboard() {
         document.getElementById("totalVisitors").textContent =
             summary.unique_visitors ?? 0;
 
-        document.getElementById("totalPageViews").textContent =
-            summary.total_page_views ?? 0;
+     
 
         document.getElementById("todayVisitors").textContent =
             summary.today_page_views ?? 0;
