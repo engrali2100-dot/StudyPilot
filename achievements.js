@@ -23,6 +23,8 @@ const SESSION_HISTORY_KEY = "studyPilotSessionHistory";
 const BREAK_HISTORY_KEY = "studyPilotBreakHistory";
 const VISITS_KEY = "studyPilotAchievementCenterVisits";
 const SECRET_KEY = "studyPilotSecretDiscovered";
+// Server-managed achievements
+let serverClaimedAchievementIds = [];
 
 // ==========================================
 // STORAGE HELPERS
@@ -39,13 +41,68 @@ function readStorage(key, fallback) {
 
 function getClaimedAchievements() {
     const saved = readStorage(CLAIMED_KEY, []);
-    return Array.isArray(saved) ? saved : [];
+
+    const localClaims = Array.isArray(saved)
+        ? saved.filter(id => id !== "eternalDeveloperGift")
+        : [];
+
+    return [
+        ...new Set([
+            ...localClaims,
+            ...serverClaimedAchievementIds
+        ])
+    ];
 }
 
 function saveClaimedAchievements(claimed) {
-    localStorage.setItem(CLAIMED_KEY, JSON.stringify(claimed));
-}
+    const localClaims = claimed.filter(
+        id => id !== "eternalDeveloperGift"
+    );
 
+    localStorage.setItem(
+        CLAIMED_KEY,
+        JSON.stringify(localClaims)
+    );
+}
+// ==========================================
+// SYNC SERVER-MANAGED ACHIEVEMENTS
+// ==========================================
+
+async function syncServerAchievements() {
+    serverClaimedAchievementIds = [];
+
+    try {
+        const { data: userData, error: userError } =
+            await window.StudyPilotSupabase.auth.getUser();
+
+        if (userError) throw userError;
+
+        const user = userData.user;
+
+        if (!user) return;
+
+        const { data, error } =
+            await window.StudyPilotSupabase
+                .from("student_achievements")
+                .select("achievement_id")
+                .eq("student_id", user.id)
+                .eq("achievement_id", 1);
+
+        if (error) throw error;
+
+        if (data && data.length > 0) {
+            serverClaimedAchievementIds.push(
+                "eternalDeveloperGift"
+            );
+        }
+
+    } catch (error) {
+        console.error(
+            "Failed to sync server achievements:",
+            error
+        );
+    }
+}
 function getSessionHistory() {
     const history = readStorage(SESSION_HISTORY_KEY, []);
     return Array.isArray(history) ? history : [];
@@ -1360,7 +1417,7 @@ function validateAchievementSystem() {
 // INITIALIZATION
 // ==========================================
 
-document.addEventListener("DOMContentLoaded", function() {
+document.addEventListener("DOMContentLoaded", async function() {
 
     const visits = Number(localStorage.getItem(VISITS_KEY)) || 0;
     localStorage.setItem(VISITS_KEY, visits + 1);
@@ -1373,6 +1430,10 @@ document.addEventListener("DOMContentLoaded", function() {
 
     validateAchievementSystem();
     initializeSecretDiscovery();
+
+    // Wait for Supabase awards before rendering
+    await syncServerAchievements();
+
     updateAchievements();
 
 });

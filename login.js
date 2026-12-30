@@ -26,6 +26,8 @@ const switchText = document.getElementById("switchText");
 const confirmPasswordGroup = document.getElementById("confirmPasswordGroup");
 const confirmPassword = document.getElementById("confirmPassword");
 const password = document.getElementById("password");
+const fullNameGroup = document.getElementById("fullNameGroup");
+const fullName = document.getElementById("fullName");
 const authMessage = document.getElementById("authMessage");
 const forgotPasswordButton =
     document.getElementById("forgotPasswordButton");
@@ -63,6 +65,8 @@ switchButton.addEventListener("click", () => {
 
         confirmPasswordGroup.classList.remove("hidden");
         confirmPassword.required = true;
+        fullNameGroup.classList.remove("hidden");
+fullName.required = true;
         password.setAttribute("autocomplete", "new-password");
 
         forgotPasswordButton.classList.add("hidden");
@@ -78,6 +82,8 @@ switchButton.addEventListener("click", () => {
 
         confirmPasswordGroup.classList.add("hidden");
         confirmPassword.required = false;
+        fullNameGroup.classList.add("hidden");
+fullName.required = false;
         password.setAttribute("autocomplete", "current-password");
 
         forgotPasswordButton.classList.remove("hidden");
@@ -148,14 +154,17 @@ authForm.addEventListener("submit", async (event) => {
     try {
         if (isSignUp) {
 
-            const { data, error } =
-                await supabaseClient.auth.signUp({
-                    email: email,
-                    password: enteredPassword,
-                    options: {
-                        emailRedirectTo: REDIRECT_URL
-                    }
-                });
+          const { data, error } =
+    await supabaseClient.auth.signUp({
+        email: email,
+        password: enteredPassword,
+        options: {
+            emailRedirectTo: REDIRECT_URL,
+            data: {
+                full_name: fullName.value.trim()
+            }
+        }
+    });
 
             if (error) throw error;
 

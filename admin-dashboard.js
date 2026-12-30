@@ -618,10 +618,17 @@ async function verifyDeveloperAccess() {
         document.querySelector("main").hidden = false;
         document.getElementById("adminLogout").hidden = false;
 
-        await loadDashboard();
+               await loadDashboard();
+        await loadStudentDirectory();
+        await loadEternalHistory();
 
         stopDashboardRefresh();
-        refreshTimer = setInterval(loadDashboard, 30000);
+
+       refreshTimer = setInterval(async () => {
+    await loadDashboard();
+    await loadStudentDirectory();
+    await loadEternalHistory();
+}, 30000);
 
     } catch (error) {
         gate.hidden = false;
@@ -897,4 +904,271 @@ function renderRecentViews(rows) {
 
         container.appendChild(row);
     });
+}
+// ==========================================
+// ETERNAL STUDENT DIRECTORY
+// ==========================================
+
+let studentDirectoryRows = [];
+let studentSearchBound = false;
+
+async function loadStudentDirectory() {
+    const status = document.getElementById("studentDirectoryStatus");
+    const body = document.getElementById("studentDirectoryBody");
+
+    if (!status || !body) return;
+
+    status.textContent = "Loading students...";
+
+    try {
+        const { data, error } = await supabaseClient.rpc(
+            "get_student_directory"
+        );
+
+        if (error) throw error;
+
+        studentDirectoryRows = data || [];
+
+        if (!studentSearchBound) {
+            document.getElementById("studentSearch")
+                .addEventListener("input", renderStudentDirectory);
+
+            studentSearchBound = true;
+        }
+
+        renderStudentDirectory();
+
+        status.textContent =
+            studentDirectoryRows.length +
+            " registered students found.";
+
+    } catch (error) {
+        console.error("Student directory error:", error);
+        status.textContent = "Directory error: " + error.message;
+    }
+}
+
+// ==========================================
+// RENDER STUDENT DIRECTORY
+// ==========================================
+
+function renderStudentDirectory() {
+    const body = document.getElementById("studentDirectoryBody");
+    const search = document.getElementById("studentSearch");
+
+    if (!body || !search) return;
+
+    body.replaceChildren();
+
+    const query = search.value.trim().toLowerCase();
+
+    const filtered = studentDirectoryRows.filter(student =>
+        (student.full_name || "Unnamed student")
+            .toLowerCase()
+            .includes(query)
+    );
+
+    if (!filtered.length) {
+        const row = document.createElement("tr");
+        const cell = document.createElement("td");
+
+        cell.colSpan = 4;
+        cell.className = "empty-state";
+        cell.textContent = "No matching students found.";
+
+        row.appendChild(cell);
+        body.appendChild(row);
+        return;
+    }
+
+    filtered.forEach(student => {
+        const row = document.createElement("tr");
+
+        row.appendChild(
+            createCell(student.full_name || "Unnamed student")
+        );
+
+        row.appendChild(
+            createCell(formatDate(student.created_at))
+        );
+
+        row.appendChild(
+            createCell(
+                student.eternal_awarded
+                    ? "♾️ The Chosen One"
+                    : "Not awarded"
+            )
+        );
+
+        const actionCell = document.createElement("td");
+        const button = document.createElement("button");
+
+        button.textContent = student.eternal_awarded
+            ? "Revoke"
+            : "Award";
+
+        button.style.cssText = `
+            padding: 9px 14px;
+            border: none;
+            border-radius: 7px;
+            background: ${student.eternal_awarded ? "#c0392b" : "#3989E8"};
+            color: white;
+            cursor: pointer;
+            font-weight: bold;
+        `;
+
+        button.addEventListener("click", () => {
+            if (student.eternal_awarded) {
+                revokeEternal(student, button);
+            } else {
+                awardEternal(student, button);
+            }
+        });
+
+        actionCell.appendChild(button);
+        row.appendChild(actionCell);
+        body.appendChild(row);
+    });
+}
+
+// ==========================================
+// AWARD ETERNAL
+// ==========================================
+
+async function awardEternal(student, button) {
+    const studentName = student.full_name || "this student";
+
+    if (!confirm(
+        "Award The Chosen One to " + studentName + "?"
+    )) {
+        return;
+    }
+
+    button.disabled = true;
+    button.textContent = "Awarding...";
+
+    try {
+        const { data, error } = await supabaseClient.rpc(
+            "award_eternal_achievement",
+            {
+                target_student_id: student.student_id
+            }
+        );
+
+        if (error) throw error;
+
+        if (data !== true) {
+            alert("This student already has ETERNAL.");
+        } else {
+            alert("ETERNAL successfully awarded!");
+        }
+
+        await loadStudentDirectory();
+        await loadEternalHistory();
+
+    } catch (error) {
+        console.error("ETERNAL award error:", error);
+        alert("Award failed: " + error.message);
+
+    } finally {
+        button.disabled = false;
+    }
+}
+
+// ==========================================
+// REVOKE ETERNAL
+// ==========================================
+
+async function revokeEternal(student, button) {
+    const studentName = student.full_name || "this student";
+
+    if (!confirm(
+        "Are you sure you want to revoke The Chosen One from " +
+        studentName + "?"
+    )) {
+        return;
+    }
+
+    button.disabled = true;
+    button.textContent = "Revoking...";
+
+    try {
+        const { data, error } = await supabaseClient.rpc(
+            "revoke_eternal_achievement",
+            {
+                target_student_id: student.student_id
+            }
+        );
+
+        if (error) throw error;
+
+        if (data !== true) {
+            alert("This student does not currently have ETERNAL.");
+        } else {
+            alert("ETERNAL successfully revoked.");
+        }
+
+        await loadStudentDirectory();
+        await loadEternalHistory();
+
+    } catch (error) {
+        console.error("ETERNAL revoke error:", error);
+        alert("Revocation failed: " + error.message);
+
+    } finally {
+        button.disabled = false;
+    }
+}
+
+// ==========================================
+// ETERNAL AWARD HISTORY
+// ==========================================
+
+async function loadEternalHistory() {
+    const status = document.getElementById("eternalHistoryStatus");
+    const body = document.getElementById("eternalHistoryBody");
+
+    if (!status || !body) return;
+
+    status.textContent = "Loading history...";
+
+    try {
+        const { data, error } = await supabaseClient.rpc(
+            "get_eternal_award_history"
+        );
+
+        if (error) throw error;
+
+        body.replaceChildren();
+
+        if (!data || !data.length) {
+            status.textContent = "No ETERNAL awards or revocations yet.";
+            return;
+        }
+
+        data.forEach(item => {
+            const row = document.createElement("tr");
+
+            row.appendChild(
+                createCell(item.student_name || "Unnamed student")
+            );
+
+            row.appendChild(
+                createCell(item.action)
+            );
+
+            row.appendChild(
+                createCell(formatDate(item.created_at))
+            );
+
+            body.appendChild(row);
+        });
+
+        status.textContent =
+            data.length + " history records.";
+
+    } catch (error) {
+        console.error("ETERNAL history error:", error);
+        status.textContent = "History error: " + error.message;
+    }
 }

@@ -22,17 +22,29 @@
                 <p id="formSubtitle">Sign in to continue your learning journey.</p>
             </div>
 
-            <form id="authForm">
-                <div class="form-group">
-                    <label for="email">Email Address</label>
-                    <input
-                        type="email"
-                        id="email"
-                        placeholder="Enter your email"
-                        autocomplete="email"
-                        required
-                    >
-                </div>
+          <form id="authForm">
+
+    <div class="form-group hidden" id="fullNameGroup">
+        <label for="fullName">Full Name</label>
+        <input
+            type="text"
+            id="fullName"
+            placeholder="Enter your name"
+            autocomplete="name"
+            maxlength="100"
+        >
+    </div>
+
+    <div class="form-group">
+        <label for="email">Email Address</label>
+        <input
+            type="email"
+            id="email"
+            placeholder="Enter your email"
+            autocomplete="email"
+            required
+        >
+    </div>
 
                 <div class="form-group">
                     <label for="password">Password</label>

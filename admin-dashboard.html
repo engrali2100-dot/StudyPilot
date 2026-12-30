@@ -255,10 +255,72 @@
                     </tr>
                 </tbody>
             </table>
+            </section>
+
+        <!-- STUDENT DIRECTORY -->
+        <section class="panel">
+            <h2>Student Directory</h2>
+
+            <p style="color: var(--muted); margin-bottom: 18px; font-size: 14px;">
+                View registered students and manage the special ETERNAL achievement.
+            </p>
+
+            <div style="margin-bottom: 18px;">
+                <input
+                    type="text"
+                    id="studentSearch"
+                    placeholder="Search students by name..."
+                    style="width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px;"
+                >
+            </div>
+
+            <p id="studentDirectoryStatus" class="empty-state">
+                Waiting for directory connection...
+            </p>
+
+            <div style="overflow-x: auto;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Student Name</th>
+                            <th>Registration Date</th>
+                            <th>ETERNAL Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="studentDirectoryBody">
+                    </tbody>
+                </table>
+            </div>
+        </section>
+                <!-- ETERNAL AWARD HISTORY -->
+        <section class="panel">
+            <h2>ETERNAL Award History</h2>
+
+            <p style="color: var(--muted); margin-bottom: 18px; font-size: 14px;">
+                A record of every ETERNAL award and revocation.
+            </p>
+
+            <p id="eternalHistoryStatus" class="empty-state">
+                Waiting for history connection...
+            </p>
+
+            <div style="overflow-x: auto;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Student</th>
+                            <th>Action</th>
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+                    <tbody id="eternalHistoryBody"></tbody>
+                </table>
+            </div>
         </section>
 
     </main>
-
     <footer>
         StudyPilot Developer Dashboard · Private Workspace
     </footer>
