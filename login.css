@@ -156,3 +156,17 @@ body {
         font-size: 24px;
     }
 }
+#forgotPasswordButton {
+    display: block;
+    margin: -8px 0 20px auto;
+    border: none;
+    background: none;
+    color: #3989E8;
+    font-size: 13px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+#forgotPasswordButton:hover {
+    text-decoration: underline;
+}

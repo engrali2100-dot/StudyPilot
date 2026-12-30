@@ -6,7 +6,6 @@
 // ==========================================
 
 const SUPABASE_URL = "https://adtoebriudsckgpjrrcm.supabase.co";
-
 const SUPABASE_KEY = "sb_publishable_FJ5TeyqC3k8Jiqb3fHiArA_CLwVg2KC";
 
 const supabaseClient = window.supabase.createClient(
@@ -28,15 +27,20 @@ const confirmPasswordGroup = document.getElementById("confirmPasswordGroup");
 const confirmPassword = document.getElementById("confirmPassword");
 const password = document.getElementById("password");
 const authMessage = document.getElementById("authMessage");
+const forgotPasswordButton =
+    document.getElementById("forgotPasswordButton");
 
 let isSignUp = false;
 
 // ==========================================
-// EMAIL CONFIRMATION REDIRECT
+// REDIRECT URLS
 // ==========================================
 
 const REDIRECT_URL =
     "https://engrali2100-dot.github.io/StudyPilot/login.html";
+
+const RESET_REDIRECT_URL =
+    "https://engrali2100-dot.github.io/StudyPilot/reset-password.html";
 
 // ==========================================
 // SWITCH BETWEEN SIGN IN AND SIGN UP
@@ -50,7 +54,9 @@ switchButton.addEventListener("click", () => {
 
     if (isSignUp) {
         formTitle.textContent = "Create Your Account";
-        formSubtitle.textContent = "Join StudyPilot and organize your studies.";
+        formSubtitle.textContent =
+            "Join StudyPilot and organize your studies.";
+
         submitButton.textContent = "Create Account";
         switchText.textContent = "Already have an account?";
         switchButton.textContent = "Sign In";
@@ -59,9 +65,13 @@ switchButton.addEventListener("click", () => {
         confirmPassword.required = true;
         password.setAttribute("autocomplete", "new-password");
 
+        forgotPasswordButton.classList.add("hidden");
+
     } else {
         formTitle.textContent = "Welcome Back!";
-        formSubtitle.textContent = "Sign in to continue your learning journey.";
+        formSubtitle.textContent =
+            "Sign in to continue your learning journey.";
+
         submitButton.textContent = "Sign In";
         switchText.textContent = "Don't have an account?";
         switchButton.textContent = "Create Account";
@@ -69,11 +79,54 @@ switchButton.addEventListener("click", () => {
         confirmPasswordGroup.classList.add("hidden");
         confirmPassword.required = false;
         password.setAttribute("autocomplete", "current-password");
+
+        forgotPasswordButton.classList.remove("hidden");
     }
 });
 
 // ==========================================
-// AUTHENTICATION
+// PASSWORD RECOVERY REQUEST
+// ==========================================
+
+forgotPasswordButton.addEventListener("click", async () => {
+    const email = document.getElementById("email").value.trim();
+
+    authMessage.textContent = "";
+
+    if (!email) {
+        authMessage.textContent =
+            "Please enter your email address first.";
+        document.getElementById("email").focus();
+        return;
+    }
+
+    forgotPasswordButton.disabled = true;
+    forgotPasswordButton.textContent = "Sending...";
+
+    try {
+        const { error } =
+            await supabaseClient.auth.resetPasswordForEmail(email, {
+                redirectTo: RESET_REDIRECT_URL
+            });
+
+        if (error) throw error;
+
+        authMessage.textContent =
+            "If an account exists for this email, a password recovery link will be sent. Please check your inbox.";
+
+    } catch (error) {
+        console.error("Password recovery request error:", error);
+
+        authMessage.textContent =
+            "Could not send the recovery email. Please try again.";
+    } finally {
+        forgotPasswordButton.disabled = false;
+        forgotPasswordButton.textContent = "Forgot Password?";
+    }
+});
+
+// ==========================================
+// SIGN UP AND SIGN IN
 // ==========================================
 
 authForm.addEventListener("submit", async (event) => {
@@ -93,16 +146,16 @@ authForm.addEventListener("submit", async (event) => {
     submitButton.textContent = "Please wait...";
 
     try {
-
         if (isSignUp) {
 
-            const { data, error } = await supabaseClient.auth.signUp({
-                email: email,
-                password: enteredPassword,
-                options: {
-                    emailRedirectTo: REDIRECT_URL
-                }
-            });
+            const { data, error } =
+                await supabaseClient.auth.signUp({
+                    email: email,
+                    password: enteredPassword,
+                    options: {
+                        emailRedirectTo: REDIRECT_URL
+                    }
+                });
 
             if (error) throw error;
 
@@ -115,10 +168,11 @@ authForm.addEventListener("submit", async (event) => {
 
         } else {
 
-            const { error } = await supabaseClient.auth.signInWithPassword({
-                email: email,
-                password: enteredPassword
-            });
+            const { error } =
+                await supabaseClient.auth.signInWithPassword({
+                    email: email,
+                    password: enteredPassword
+                });
 
             if (error) throw error;
 
@@ -126,11 +180,9 @@ authForm.addEventListener("submit", async (event) => {
         }
 
     } catch (error) {
-
         authMessage.textContent = error.message;
 
     } finally {
-
         submitButton.disabled = false;
         submitButton.textContent = isSignUp
             ? "Create Account"
