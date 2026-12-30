@@ -23,6 +23,21 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
 
         document.body.classList.add("authenticated");
+        // ==========================================
+// MIGRATE OLD LOCAL TASKS TO SUPABASE
+// ==========================================
+
+try {
+    const studentId = data.session.user.id;
+
+    const migrationResult =
+        await window.StudyPilotTaskMigration.migrate(studentId);
+
+    console.log("Task migration result:", migrationResult);
+
+} catch (migrationError) {
+    console.error("Task migration could not finish:", migrationError);
+}
 
         // LOGOUT BUTTON
         const logoutButton = document.getElementById("logoutButton");
