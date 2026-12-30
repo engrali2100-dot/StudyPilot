@@ -1,4 +1,3 @@
-
 // ==========================================
 // STUDYPILOT - SHARED TASK ACHIEVEMENT TRACKER
 // ==========================================
@@ -28,12 +27,15 @@
     }
 
     function recordTaskCreated(task, subject) {
+
         const history = getHistory();
+
+        task = task && typeof task === "object" ? task : {};
 
         history.push({
             type: "created",
-            text: task.text,
-            subject: subject,
+            text: task.text || "Untitled task",
+            subject: subject || task.subject || "Unknown",
             createdAt: Date.now()
         });
 
@@ -41,24 +43,26 @@
     }
 
     function recordTaskCompleted(task, subject) {
+
         const history = getHistory();
 
-        const completedAt = new Date().toISOString();
+        task = task && typeof task === "object" ? task : {};
 
         history.push({
             type: "completed",
-            text: task.text,
-            subject: subject,
+            text: task.text || "Untitled task",
+            subject: subject || task.subject || "Unknown",
             dueDate: task.dueDate || "",
             priority: task.priority || "medium",
             createdAt: task.createdAt || null,
-            completedAt: completedAt
+            completedAt: new Date().toISOString()
         });
 
         saveHistory(history);
     }
 
     function getTaskStatistics() {
+
         const history = getHistory();
 
         const created = history.filter(function(item) {

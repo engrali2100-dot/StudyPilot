@@ -1,46 +1,87 @@
 
 // ==========================================
-// ARABIC TASK MANAGER
+// ARABIC TASK MANAGER — SUPABASE VERSION
 // ==========================================
 
-let tasks = JSON.parse(localStorage.getItem("arabicTasks")) || [];
+let tasks = [];
+let completedTasks = [];
 
-// Normalize old tasks and protect against missing properties
-tasks = tasks.map(function(task) {
-    if (typeof task === "string") {
-        return {
-            text: task,
-            dueDate: "",
-            priority: "medium"
-        };
+const ARABIC_SUBJECT_ID = 5;
+let arabicStudentId = null;
+
+
+// ==========================================
+// FORMAT DATABASE TASK
+// ==========================================
+
+function formatArabicTask(row) {
+    return {
+        id: row.id,
+        text: row.title,
+        dueDate: row.due_date || "",
+        priority: row.priority || "medium",
+        createdAt: row.created_at,
+        completedAt: row.completed_at,
+        subject: "Arabic"
+    };
+}
+
+
+// ==========================================
+// LOAD TASKS FROM SUPABASE
+// ==========================================
+
+async function loadArabicTasks() {
+
+    const { data: { user }, error: userError } =
+        await window.StudyPilotSupabase.auth.getUser();
+
+    if (userError || !user) {
+        console.error("Could not identify Arabic student:", userError);
+        return;
     }
 
-    return {
-        text: task.text || "Untitled task",
-        dueDate: task.dueDate || "",
-        priority: ["high", "medium", "low"].includes(task.priority)
-            ? task.priority
-            : "medium"
-    };
-});
+    arabicStudentId = user.id;
 
-let completedTasks =
-    JSON.parse(localStorage.getItem("completedArabicTasks")) || [];
+    const { data, error } = await window.StudyPilotSupabase
+        .from("tasks")
+        .select("*")
+        .eq("student_id", arabicStudentId)
+        .eq("subject_id", ARABIC_SUBJECT_ID)
+        .order("created_at", { ascending: true });
 
-function saveTasks() {
-    localStorage.setItem("arabicTasks", JSON.stringify(tasks));
+    if (error) {
+        console.error("Error loading Arabic tasks:", error);
+        alert("Could not load your Arabic tasks.");
+        return;
+    }
 
-    localStorage.setItem(
-        "completedArabicTasks",
-        JSON.stringify(completedTasks)
-    );
+    tasks = [];
+    completedTasks = [];
+
+    (data || []).forEach(function(row) {
+
+        const task = formatArabicTask(row);
+
+        if (row.is_completed) {
+            completedTasks.push(task);
+        } else {
+            tasks.push(task);
+        }
+    });
+
+    console.log("Arabic tasks loaded from Supabase:", tasks.length);
+
+    showTasks();
 }
+
 
 // ==========================================
 // DASHBOARD
 // ==========================================
 
 function updateDashboard() {
+
     let totalTasks = document.getElementById("total-tasks");
     let pendingTasks = document.getElementById("pending-tasks");
     let completedTasksBox = document.getElementById("completed-tasks");
@@ -69,11 +110,13 @@ function updateDashboard() {
     }
 }
 
+
 // ==========================================
 // ADD TASK
 // ==========================================
 
-function addTask() {
+async function addTask() {
+
     let input = document.getElementById("task-input");
     let dateInput = document.getElementById("task-date");
     let priorityInput = document.getElementById("task-priority");
@@ -85,13 +128,43 @@ function addTask() {
         return;
     }
 
-    tasks.push({
-        text: taskText,
-        dueDate: dateInput.value,
-        priority: priorityInput.value
-    });
+    if (!arabicStudentId) {
+        alert("Your account is not ready. Please refresh.");
+        return;
+    }
 
-    saveTasks();
+    const { data, error } = await window.StudyPilotSupabase
+        .from("tasks")
+        .insert({
+            student_id: arabicStudentId,
+            subject_id: ARABIC_SUBJECT_ID,
+            title: taskText,
+            due_date: dateInput.value || null,
+            priority: priorityInput.value,
+            is_completed: false
+        })
+        .select()
+        .single();
+
+    if (error) {
+        console.error("Error adding Arabic task:", error);
+        alert("Could not add your task. Please try again.");
+        return;
+    }
+
+    const newTask = formatArabicTask(data);
+
+    tasks.push(newTask);
+
+    if (
+        window.StudyPilotTaskTracker &&
+        typeof window.StudyPilotTaskTracker.recordTaskCreated === "function"
+    ) {
+        window.StudyPilotTaskTracker.recordTaskCreated(
+            newTask,
+            "Arabic"
+        );
+    }
 
     input.value = "";
     dateInput.value = "";
@@ -100,28 +173,51 @@ function addTask() {
     showTasks();
 }
 
+
 // ==========================================
 // CLEAR COMPLETED TASKS
 // ==========================================
 
-function clearCompletedTasks() {
+async function clearCompletedTasks() {
+
     if (completedTasks.length === 0) {
         alert("There are no completed tasks to clear!");
         return;
     }
 
-    if (confirm("Are you sure you want to delete all completed tasks?")) {
-        completedTasks = [];
-        saveTasks();
-        showTasks();
+    if (!confirm("Are you sure you want to delete all completed tasks?")) {
+        return;
     }
+
+    const ids = completedTasks.map(function(task) {
+        return task.id;
+    });
+
+    const { error } = await window.StudyPilotSupabase
+        .from("tasks")
+        .delete()
+        .in("id", ids)
+        .eq("student_id", arabicStudentId)
+        .eq("subject_id", ARABIC_SUBJECT_ID);
+
+    if (error) {
+        console.error("Error clearing Arabic tasks:", error);
+        alert("Could not clear completed tasks. Please try again.");
+        return;
+    }
+
+    completedTasks = [];
+
+    showTasks();
 }
+
 
 // ==========================================
 // DISPLAY TASKS
 // ==========================================
 
 function showTasks() {
+
     let taskList = document.getElementById("task-list");
     let completedList = document.getElementById("completed-list");
     let counter = document.getElementById("task-counter");
@@ -150,15 +246,21 @@ function showTasks() {
         String(tomorrowDate.getMonth() + 1).padStart(2, "0") + "-" +
         String(tomorrowDate.getDate()).padStart(2, "0");
 
+
     // PENDING TASKS
+
     if (tasks.length === 0) {
+
         let emptyMessage = document.createElement("li");
+
         emptyMessage.textContent = "No pending tasks. Great job!";
         emptyMessage.className = "empty-task-message";
+
         taskList.appendChild(emptyMessage);
     }
 
     tasks.forEach(function(task, index) {
+
         let newTask = document.createElement("li");
 
         let checkbox = document.createElement("input");
@@ -179,56 +281,146 @@ function showTasks() {
             ? "Due: " + task.dueDate
             : "No deadline";
 
+
         // DEADLINE WARNINGS
+
         let warning = document.createElement("strong");
 
         if (task.dueDate && task.dueDate < today) {
+
             warning.textContent = "OVERDUE!";
             warning.className = "overdue";
 
         } else if (task.dueDate === today) {
+
             warning.textContent = "DUE TODAY!";
             warning.className = "due-today";
 
         } else if (task.dueDate === tomorrow) {
+
             warning.textContent = "DUE TOMORROW!";
             warning.className = "due-tomorrow";
         }
 
+
         // EDIT BUTTON
+
         let editButton = document.createElement("button");
         editButton.textContent = "Edit";
 
-        editButton.addEventListener("click", function() {
+        editButton.addEventListener("click", async function() {
+
             let editedTask = prompt("Edit your task:", task.text);
 
-            if (editedTask !== null && editedTask.trim() !== "") {
-                tasks[index].text = editedTask.trim();
-                saveTasks();
-                showTasks();
+            if (editedTask === null || editedTask.trim() === "") {
+                return;
             }
+
+            const { data, error } = await window.StudyPilotSupabase
+                .from("tasks")
+                .update({
+                    title: editedTask.trim()
+                })
+                .eq("id", task.id)
+                .eq("student_id", arabicStudentId)
+                .eq("subject_id", ARABIC_SUBJECT_ID)
+                .select()
+                .maybeSingle();
+
+            if (error || !data) {
+                console.error("Error editing Arabic task:", error);
+                alert("Could not edit your task. Please try again.");
+                return;
+            }
+
+            tasks[index] = formatArabicTask(data);
+
+            showTasks();
         });
 
+
         // DELETE BUTTON
+
         let deleteButton = document.createElement("button");
         deleteButton.textContent = "Delete";
 
-        deleteButton.addEventListener("click", function() {
+        deleteButton.addEventListener("click", async function() {
+
+            if (!confirm("Are you sure you want to delete this task?")) {
+                return;
+            }
+
+            const { error } = await window.StudyPilotSupabase
+                .from("tasks")
+                .delete()
+                .eq("id", task.id)
+                .eq("student_id", arabicStudentId)
+                .eq("subject_id", ARABIC_SUBJECT_ID);
+
+            if (error) {
+                console.error("Error deleting Arabic task:", error);
+                alert("Could not delete your task. Please try again.");
+                return;
+            }
+
             tasks.splice(index, 1);
-            saveTasks();
+
             showTasks();
         });
+
 
         // COMPLETE TASK
-        checkbox.addEventListener("change", function() {
-            completedTasks.push(task.text);
+
+        checkbox.addEventListener("change", async function() {
+
+            checkbox.disabled = true;
+
+            const { data, error } = await window.StudyPilotSupabase
+                .from("tasks")
+                .update({
+                    is_completed: true,
+                    completed_at: new Date().toISOString()
+                })
+                .eq("id", task.id)
+                .eq("student_id", arabicStudentId)
+                .eq("subject_id", ARABIC_SUBJECT_ID)
+                .select()
+                .single();
+
+            if (error) {
+
+                console.error("Error completing Arabic task:", error);
+
+                alert("Could not complete your task. Please try again.");
+
+                checkbox.checked = false;
+                checkbox.disabled = false;
+
+                return;
+            }
+
             tasks.splice(index, 1);
 
-            saveTasks();
+            const completedTask = formatArabicTask(data);
+
+            completedTasks.push(completedTask);
+
+            if (
+                window.StudyPilotTaskTracker &&
+                typeof window.StudyPilotTaskTracker.recordTaskCompleted === "function"
+            ) {
+                window.StudyPilotTaskTracker.recordTaskCompleted(
+                    completedTask,
+                    "Arabic"
+                );
+            }
+
             showTasks();
         });
 
-        // DISPLAY TASK
+
+        // ADD ELEMENTS TO TASK
+
         newTask.appendChild(checkbox);
         newTask.appendChild(taskName);
         newTask.appendChild(priority);
@@ -244,31 +436,37 @@ function showTasks() {
         taskList.appendChild(newTask);
     });
 
+
     // COMPLETED TASKS
+
     if (completedTasks.length === 0) {
+
         let emptyMessage = document.createElement("li");
+
         emptyMessage.textContent = "No completed tasks yet.";
         emptyMessage.className = "empty-task-message";
+
         completedList.appendChild(emptyMessage);
     }
 
     completedTasks.forEach(function(task) {
+
         let newTask = document.createElement("li");
 
-        let taskText = typeof task === "string"
-            ? task
-            : task.text || "Untitled task";
+        newTask.textContent = "✓ " + task.text;
 
-        newTask.textContent = "✓ " + taskText;
         completedList.appendChild(newTask);
     });
 
     updateDashboard();
 }
 
+
 // ==========================================
 // ARABIC QUICK NOTES
 // ==========================================
+
+// Quick Notes intentionally remain in localStorage.
 
 let arabicNotes =
     JSON.parse(localStorage.getItem("arabicNotes")) || [];
@@ -282,8 +480,11 @@ function saveArabicNotes() {
     );
 }
 
+
 // DISPLAY SAVED NOTES
+
 function showArabicNotes() {
+
     let notesList = document.getElementById("arabic-notes-list");
 
     if (!notesList) return;
@@ -291,14 +492,19 @@ function showArabicNotes() {
     notesList.innerHTML = "";
 
     if (arabicNotes.length === 0) {
+
         let emptyMessage = document.createElement("li");
+
         emptyMessage.textContent = "No saved notes yet.";
         emptyMessage.className = "empty-task-message";
+
         notesList.appendChild(emptyMessage);
+
         return;
     }
 
     arabicNotes.forEach(function(note, index) {
+
         let card = document.createElement("li");
         card.className = "quick-note-card";
 
@@ -310,10 +516,14 @@ function showArabicNotes() {
         content.textContent = note.content;
         content.dir = "auto";
 
+
+        // EDIT NOTE
+
         let editButton = document.createElement("button");
         editButton.textContent = "Edit";
 
         editButton.addEventListener("click", function() {
+
             document.getElementById("arabic-note-title").value =
                 note.title;
 
@@ -329,12 +539,18 @@ function showArabicNotes() {
                 "inline-block";
         });
 
+
+        // DELETE NOTE
+
         let deleteButton = document.createElement("button");
         deleteButton.textContent = "Delete";
 
         deleteButton.addEventListener("click", function() {
+
             if (confirm("Delete this note?")) {
+
                 arabicNotes.splice(index, 1);
+
                 saveArabicNotes();
                 showArabicNotes();
             }
@@ -349,8 +565,11 @@ function showArabicNotes() {
     });
 }
 
+
 // SAVE OR UPDATE NOTE
+
 function saveArabicNote() {
+
     let titleInput = document.getElementById("arabic-note-title");
     let contentInput = document.getElementById("arabic-note-content");
 
@@ -378,8 +597,11 @@ function saveArabicNote() {
     resetArabicNoteForm();
 }
 
+
 // RESET NOTE EDITOR
+
 function resetArabicNoteForm() {
+
     document.getElementById("arabic-note-title").value = "";
     document.getElementById("arabic-note-content").value = "";
 
@@ -392,16 +614,19 @@ function resetArabicNoteForm() {
         "none";
 }
 
+
 // ==========================================
 // PAGE STARTUP
 // ==========================================
 
-document.addEventListener("DOMContentLoaded", function() {
+document.addEventListener("DOMContentLoaded", async function() {
 
     // Set today's date as the earliest allowed deadline
+
     let dateInput = document.getElementById("task-date");
 
     if (dateInput) {
+
         let now = new Date();
 
         let today =
@@ -412,14 +637,16 @@ document.addEventListener("DOMContentLoaded", function() {
         dateInput.min = today;
     }
 
-    // Save normalized tasks and display them
-    saveTasks();
-    showTasks();
+    // Load tasks from Supabase
+
+    await loadArabicTasks();
 
     // Display saved notes
+
     showArabicNotes();
 
     // Connect Quick Notes buttons
+
     let saveNoteButton =
         document.getElementById("save-arabic-note");
 

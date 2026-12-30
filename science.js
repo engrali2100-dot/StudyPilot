@@ -1,48 +1,95 @@
 
+"use strict";
+
 // ==========================================
-// SCIENCE TASK MANAGER
+// SCIENCE TASK MANAGER - SUPABASE
 // ==========================================
 
-// LOAD SAVED TASKS
-let tasks = JSON.parse(localStorage.getItem("scienceTasks")) || [];
+let tasks = [];
+let completedTasks = [];
 
-let completedTasks =
-    JSON.parse(localStorage.getItem("completedScienceTasks")) || [];
+const SCIENCE_SUBJECT_ID = 2;
+let scienceStudentId = null;
 
 
-tasks = tasks.map(function(task) {
-    if (typeof task === "string") {
-        return {
-            text: task,
-            dueDate: "",
-            priority: "medium",
-            createdAt: null
-        };
+// ==========================================
+// FORMAT DATABASE TASK
+// ==========================================
+
+function formatScienceTask(row) {
+    return {
+        id: row.id,
+        text: row.title,
+        dueDate: row.due_date || "",
+        priority: row.priority || "medium",
+        createdAt: row.created_at
+            ? new Date(row.created_at).getTime()
+            : null,
+        completedAt: row.completed_at || null,
+        subject: "Science"
+    };
+}
+
+
+// ==========================================
+// LOAD TASKS FROM SUPABASE
+// ==========================================
+
+async function loadScienceTasks() {
+
+    const supabaseClient = window.StudyPilotSupabase;
+
+    if (!supabaseClient) {
+        throw new Error("Supabase client is unavailable.");
     }
 
-    return {
-        text: task.text || "Untitled task",
-        dueDate: task.dueDate || "",
-        priority: ["high", "medium", "low"].includes(task.priority)
-            ? task.priority
-            : "medium",
-        createdAt: task.createdAt || null
-    };
-});
+    const { data: userData, error: userError } =
+        await supabaseClient.auth.getUser();
 
+    if (userError || !userData.user) {
+        throw new Error("Could not identify the logged-in student.");
+    }
 
-// SAVE TASKS
-function saveTasks() {
-    localStorage.setItem("scienceTasks", JSON.stringify(tasks));
+    scienceStudentId = userData.user.id;
 
-    localStorage.setItem(
-        "completedScienceTasks",
-        JSON.stringify(completedTasks)
+    const { data, error } = await supabaseClient
+        .from("tasks")
+        .select("*")
+        .eq("student_id", scienceStudentId)
+        .eq("subject_id", SCIENCE_SUBJECT_ID)
+        .order("created_at", { ascending: true });
+
+    if (error) {
+        throw error;
+    }
+
+    tasks = [];
+    completedTasks = [];
+
+    data.forEach(function(row) {
+
+        const formattedTask = formatScienceTask(row);
+
+        if (row.is_completed) {
+            completedTasks.push(formattedTask);
+        } else {
+            tasks.push(formattedTask);
+        }
+    });
+
+    console.log(
+        "Science tasks loaded from Supabase:",
+        data.length
     );
 }
 
+
+// ==========================================
 // UPDATE DASHBOARD
+// ==========================================
+
 function updateDashboard() {
+
     let totalTasks = document.getElementById("total-tasks");
     let pendingTasks = document.getElementById("pending-tasks");
     let completedTasksBox = document.getElementById("completed-tasks");
@@ -71,11 +118,18 @@ function updateDashboard() {
     }
 }
 
-// ADD TASK
-function addTask() {
+
+// ==========================================
+// ADD TASK - SUPABASE
+// ==========================================
+
+async function addTask() {
+
     let input = document.getElementById("task-input");
     let dateInput = document.getElementById("task-date");
     let priorityInput = document.getElementById("task-priority");
+
+    if (!input || !dateInput || !priorityInput) return;
 
     let taskText = input.value.trim();
 
@@ -84,48 +138,119 @@ function addTask() {
         return;
     }
 
-    
-const newTask = {
-    text: taskText,
-    dueDate: dateInput.value,
-    priority: priorityInput.value,
-    createdAt: Date.now()
-};
+    if (!scienceStudentId) {
+        alert("Your account is not ready. Please refresh the page.");
+        return;
+    }
 
-tasks.push(newTask);
+    const newTask = {
+        student_id: scienceStudentId,
+        subject_id: SCIENCE_SUBJECT_ID,
+        title: taskText,
+        due_date: dateInput.value || null,
+        priority: priorityInput.value,
+        is_completed: false
+    };
 
-if (window.StudyPilotTaskTracker) {
-    window.StudyPilotTaskTracker.recordTaskCreated(
-        newTask,
-        "Science"
-    );
+    try {
+
+        const { data, error } = await window.StudyPilotSupabase
+            .from("tasks")
+            .insert(newTask)
+            .select()
+            .single();
+
+        if (error) throw error;
+
+        const savedTask = formatScienceTask(data);
+
+        tasks.push(savedTask);
+
+        if (window.StudyPilotTaskTracker) {
+            window.StudyPilotTaskTracker.recordTaskCreated(
+                savedTask,
+                "Science"
+            );
+        }
+
+        input.value = "";
+        dateInput.value = "";
+        priorityInput.value = "medium";
+
+        showTasks();
+
+    } catch (error) {
+
+        console.error(
+            "Could not create Science task:",
+            error
+        );
+
+        alert("Your task could not be saved. Please try again.");
+    }
 }
 
-    saveTasks();
 
-    input.value = "";
-    dateInput.value = "";
-    priorityInput.value = "medium";
+// ==========================================
+// CLEAR COMPLETED TASKS - SUPABASE
+// ==========================================
 
-    showTasks();
-}
+async function clearCompletedTasks() {
 
-// CLEAR COMPLETED TASKS
-function clearCompletedTasks() {
     if (completedTasks.length === 0) {
         alert("There are no completed tasks to clear!");
         return;
     }
 
-    if (confirm("Are you sure you want to delete all completed tasks?")) {
+    if (!confirm("Are you sure you want to delete all completed tasks?")) {
+        return;
+    }
+
+    const completedIds = completedTasks
+        .map(function(task) {
+            return task.id;
+        })
+        .filter(function(id) {
+            return id !== null && id !== undefined;
+        });
+
+    if (completedIds.length === 0) {
+        alert("Could not identify the completed tasks to delete.");
+        return;
+    }
+
+    try {
+
+        const { error } = await window.StudyPilotSupabase
+            .from("tasks")
+            .delete()
+            .in("id", completedIds)
+            .eq("student_id", scienceStudentId);
+
+        if (error) throw error;
+
         completedTasks = [];
-        saveTasks();
+
         showTasks();
+
+    } catch (error) {
+
+        console.error(
+            "Could not clear completed Science tasks:",
+            error
+        );
+
+        alert("Completed tasks could not be deleted. Please try again.");
     }
 }
 
+
+// ==========================================
 // DISPLAY TASKS
+// ==========================================
+
 function showTasks() {
+
     let taskList = document.getElementById("task-list");
     let completedList = document.getElementById("completed-list");
     let counter = document.getElementById("task-counter");
@@ -140,6 +265,7 @@ function showTasks() {
     }
 
     // CURRENT DATE
+
     let now = new Date();
 
     let today =
@@ -148,6 +274,7 @@ function showTasks() {
         String(now.getDate()).padStart(2, "0");
 
     let tomorrowDate = new Date();
+
     tomorrowDate.setDate(tomorrowDate.getDate() + 1);
 
     let tomorrow =
@@ -155,27 +282,47 @@ function showTasks() {
         String(tomorrowDate.getMonth() + 1).padStart(2, "0") + "-" +
         String(tomorrowDate.getDate()).padStart(2, "0");
 
+
+    // ======================================
     // PENDING TASKS
+    // ======================================
+
     tasks.forEach(function(task, index) {
+
         let newTask = document.createElement("li");
+
         newTask.className = "science-task-item";
 
+
         // CHECKBOX
+
         let checkbox = document.createElement("input");
+
         checkbox.type = "checkbox";
 
+
         // TASK NAME
+
         let taskName = document.createElement("span");
+
         taskName.className = "science-task-name";
+
         taskName.textContent = task.text;
 
+
         // PRIORITY
+
         let priority = document.createElement("span");
+
         priority.className = "priority-" + task.priority;
+
         priority.textContent = task.priority.toUpperCase();
 
+
         // DUE DATE
+
         let date = document.createElement("span");
+
         date.className = "task-due-date";
 
         if (task.dueDate) {
@@ -184,79 +331,168 @@ function showTasks() {
             date.textContent = "No deadline";
         }
 
+
         // DEADLINE WARNING
+
         let warning = document.createElement("strong");
 
         if (task.dueDate && task.dueDate < today) {
+
             warning.textContent = "OVERDUE!";
             warning.className = "overdue";
 
         } else if (task.dueDate === today) {
+
             warning.textContent = "DUE TODAY!";
             warning.className = "due-today";
 
         } else if (task.dueDate === tomorrow) {
+
             warning.textContent = "DUE TOMORROW!";
             warning.className = "due-tomorrow";
         }
 
+
         // EDIT BUTTON
+
         let editButton = document.createElement("button");
+
         editButton.textContent = "Edit";
         editButton.type = "button";
 
-        editButton.addEventListener("click", function() {
-            let newText = prompt("Edit your task:", task.text);
+        editButton.addEventListener("click", async function() {
 
-            if (newText !== null && newText.trim() !== "") {
-                tasks[index].text = newText.trim();
-                saveTasks();
+            let newText = prompt(
+                "Edit your task:",
+                task.text
+            );
+
+            if (newText === null || newText.trim() === "") {
+                return;
+            }
+
+            try {
+
+                const { error } = await window.StudyPilotSupabase
+                    .from("tasks")
+                    .update({
+                        title: newText.trim()
+                    })
+                    .eq("id", task.id)
+                    .eq("student_id", scienceStudentId);
+
+                if (error) throw error;
+
+                task.text = newText.trim();
+
                 showTasks();
+
+            } catch (error) {
+
+                console.error(
+                    "Could not update Science task:",
+                    error
+                );
+
+                alert("Your task could not be updated. Please try again.");
             }
         });
 
+
         // DELETE BUTTON
+
         let deleteButton = document.createElement("button");
+
         deleteButton.textContent = "Delete";
         deleteButton.type = "button";
 
-        deleteButton.addEventListener("click", function() {
-            if (confirm("Delete this task?")) {
+        deleteButton.addEventListener("click", async function() {
+
+            if (!confirm("Delete this task?")) {
+                return;
+            }
+
+            try {
+
+                const { error } = await window.StudyPilotSupabase
+                    .from("tasks")
+                    .delete()
+                    .eq("id", task.id)
+                    .eq("student_id", scienceStudentId);
+
+                if (error) throw error;
+
                 tasks.splice(index, 1);
-                saveTasks();
+
                 showTasks();
+
+            } catch (error) {
+
+                console.error(
+                    "Could not delete Science task:",
+                    error
+                );
+
+                alert("Your task could not be deleted. Please try again.");
             }
         });
 
+
         // COMPLETE TASK
-        checkbox.addEventListener("change", function() {
-           
-const completedTask = {
-    text: task.text,
-    dueDate: task.dueDate || "",
-    priority: task.priority || "medium",
-    createdAt: task.createdAt || null,
-    completedAt: new Date().toISOString(),
-    subject: "Science"
-};
 
-completedTasks.push(completedTask);
+        checkbox.addEventListener("change", async function() {
 
-if (window.StudyPilotTaskTracker) {
-    window.StudyPilotTaskTracker.recordTaskCompleted(
-        completedTask,
-        "Science"
-    );
-}
+            checkbox.disabled = true;
 
-tasks.splice(index, 1);
+            const completedAt = new Date().toISOString();
 
+            try {
 
-            saveTasks();
-            showTasks();
+                const { data, error } = await window.StudyPilotSupabase
+                    .from("tasks")
+                    .update({
+                        is_completed: true,
+                        completed_at: completedAt
+                    })
+                    .eq("id", task.id)
+                    .eq("student_id", scienceStudentId)
+                    .select()
+                    .single();
+
+                if (error) throw error;
+
+                const completedTask = formatScienceTask(data);
+
+                completedTasks.push(completedTask);
+
+                if (window.StudyPilotTaskTracker) {
+                    window.StudyPilotTaskTracker.recordTaskCompleted(
+                        completedTask,
+                        "Science"
+                    );
+                }
+
+                tasks.splice(index, 1);
+
+                showTasks();
+
+            } catch (error) {
+
+                console.error(
+                    "Could not complete Science task:",
+                    error
+                );
+
+                checkbox.checked = false;
+                checkbox.disabled = false;
+
+                alert("Your task could not be completed. Please try again.");
+            }
         });
 
+
         // ADD EVERYTHING TO TASK
+
         newTask.appendChild(checkbox);
         newTask.appendChild(taskName);
         newTask.appendChild(priority);
@@ -272,74 +508,123 @@ tasks.splice(index, 1);
         taskList.appendChild(newTask);
     });
 
+
+    // ======================================
     // EMPTY PENDING MESSAGE
+    // ======================================
+
     if (tasks.length === 0) {
+
         let emptyMessage = document.createElement("li");
+
         emptyMessage.textContent = "No pending tasks. Great work!";
+
         emptyMessage.className = "empty-task-message";
+
         taskList.appendChild(emptyMessage);
     }
 
+
+    // ======================================
     // COMPLETED TASKS
+    // ======================================
+
     completedTasks.forEach(function(task) {
+
         let newTask = document.createElement("li");
+
         newTask.className = "science-completed-item";
 
-        let taskText = typeof task === "string" ? task : task.text;
+        let taskText =
+            typeof task === "string"
+                ? task
+                : task.text;
 
         newTask.textContent = "✓ " + taskText;
+
         completedList.appendChild(newTask);
     });
 
+
+    // ======================================
     // EMPTY COMPLETED MESSAGE
+    // ======================================
+
     if (completedTasks.length === 0) {
+
         let emptyMessage = document.createElement("li");
+
         emptyMessage.textContent = "No completed tasks yet.";
+
         emptyMessage.className = "empty-task-message";
+
         completedList.appendChild(emptyMessage);
     }
 
     updateDashboard();
 }
 
+
 // ==========================================
 // SCIENCE QUICK NOTES
 // ==========================================
 
-let scienceNotes = JSON.parse(localStorage.getItem("scienceNotes")) || [];
+let scienceNotes =
+    JSON.parse(localStorage.getItem("scienceNotes")) || [];
+
 let editingScienceNoteIndex = null;
 
+
 // SAVE NOTES
+
 function saveScienceNotes() {
-    localStorage.setItem("scienceNotes", JSON.stringify(scienceNotes));
+
+    localStorage.setItem(
+        "scienceNotes",
+        JSON.stringify(scienceNotes)
+    );
 }
 
+
 // DISPLAY NOTES
+
 function showScienceNotes() {
-    let notesList = document.getElementById("science-notes-list");
+
+    let notesList =
+        document.getElementById("science-notes-list");
 
     if (!notesList) return;
 
     notesList.innerHTML = "";
 
     if (scienceNotes.length === 0) {
+
         let emptyMessage = document.createElement("li");
-        emptyMessage.textContent = "No notes yet. Add your first note above!";
+
+        emptyMessage.textContent =
+            "No notes yet. Add your first note above!";
+
         notesList.appendChild(emptyMessage);
+
         return;
     }
 
     scienceNotes.forEach(function(note, index) {
+
         let noteCard = document.createElement("li");
+
         noteCard.className = "quick-note-card";
 
         let heading = document.createElement("h3");
+
         heading.textContent = note.title;
 
         let content = document.createElement("p");
+
         content.textContent = note.content;
 
         let editButton = document.createElement("button");
+
         editButton.textContent = "Edit";
         editButton.type = "button";
 
@@ -348,6 +633,7 @@ function showScienceNotes() {
         });
 
         let deleteButton = document.createElement("button");
+
         deleteButton.textContent = "Delete";
         deleteButton.type = "button";
 
@@ -364,14 +650,21 @@ function showScienceNotes() {
     });
 }
 
+
 // ADD OR UPDATE NOTE
+
 function saveScienceNote() {
-    let titleInput = document.getElementById("science-note-title");
-    let contentInput = document.getElementById("science-note-content");
+
+    let titleInput =
+        document.getElementById("science-note-title");
+
+    let contentInput =
+        document.getElementById("science-note-content");
 
     if (!titleInput || !contentInput) return;
 
     let title = titleInput.value.trim();
+
     let content = contentInput.value.trim();
 
     if (content === "") {
@@ -384,11 +677,14 @@ function saveScienceNote() {
     }
 
     if (editingScienceNoteIndex === null) {
+
         scienceNotes.unshift({
             title: title,
             content: content
         });
+
     } else {
+
         scienceNotes[editingScienceNoteIndex] = {
             title: title,
             content: content
@@ -396,66 +692,122 @@ function saveScienceNote() {
     }
 
     saveScienceNotes();
+
     showScienceNotes();
+
     cancelScienceNoteEdit();
 }
 
+
 // EDIT NOTE
+
 function editScienceNote(index) {
-    let titleInput = document.getElementById("science-note-title");
-    let contentInput = document.getElementById("science-note-content");
+
+    let titleInput =
+        document.getElementById("science-note-title");
+
+    let contentInput =
+        document.getElementById("science-note-content");
 
     if (!titleInput || !contentInput) return;
 
     editingScienceNoteIndex = index;
 
     titleInput.value = scienceNotes[index].title;
+
     contentInput.value = scienceNotes[index].content;
 
-    document.getElementById("save-science-note").textContent = "Update Note";
-    document.getElementById("cancel-science-note").style.display = "inline-block";
+    document.getElementById("save-science-note").textContent =
+        "Update Note";
+
+    document.getElementById("cancel-science-note").style.display =
+        "inline-block";
 
     titleInput.focus();
 }
 
+
 // CANCEL EDITING
+
 function cancelScienceNoteEdit() {
-    let titleInput = document.getElementById("science-note-title");
-    let contentInput = document.getElementById("science-note-content");
-    let saveButton = document.getElementById("save-science-note");
-    let cancelButton = document.getElementById("cancel-science-note");
+
+    let titleInput =
+        document.getElementById("science-note-title");
+
+    let contentInput =
+        document.getElementById("science-note-content");
+
+    let saveButton =
+        document.getElementById("save-science-note");
+
+    let cancelButton =
+        document.getElementById("cancel-science-note");
 
     editingScienceNoteIndex = null;
 
     if (titleInput) titleInput.value = "";
+
     if (contentInput) contentInput.value = "";
 
-    if (saveButton) saveButton.textContent = "Save Note";
-    if (cancelButton) cancelButton.style.display = "none";
+    if (saveButton) {
+        saveButton.textContent = "Save Note";
+    }
+
+    if (cancelButton) {
+        cancelButton.style.display = "none";
+    }
 }
 
+
 // DELETE NOTE
+
 function deleteScienceNote(index) {
-    if (!confirm("Are you sure you want to delete this note?")) return;
+
+    if (!confirm("Are you sure you want to delete this note?")) {
+        return;
+    }
 
     scienceNotes.splice(index, 1);
 
     saveScienceNotes();
+
     showScienceNotes();
 }
+
 
 // ==========================================
 // INITIALIZE EVERYTHING
 // ==========================================
 
-document.addEventListener("DOMContentLoaded", function() {
-    // SAVE NORMALIZED TASKS
-    saveTasks();
+document.addEventListener("DOMContentLoaded", async function() {
+
+    // LOAD SCIENCE TASKS FROM SUPABASE
+
+    try {
+
+        await loadScienceTasks();
+
+        showTasks();
+
+    } catch (error) {
+
+        console.error(
+            "Science tasks failed to load:",
+            error
+        );
+
+        alert(
+            "Could not load your Science tasks. Please refresh the page."
+        );
+    }
+
 
     // SET MINIMUM DATE
+
     let dateInput = document.getElementById("task-date");
 
     if (dateInput) {
+
         let now = new Date();
 
         let today =
@@ -466,19 +818,28 @@ document.addEventListener("DOMContentLoaded", function() {
         dateInput.min = today;
     }
 
-    // SHOW TASKS AND NOTES
-    showTasks();
+
+    // SHOW NOTES
+
     showScienceNotes();
 
+
     // QUICK NOTES BUTTONS
-    let saveButton = document.getElementById("save-science-note");
-    let cancelButton = document.getElementById("cancel-science-note");
+
+    let saveButton =
+        document.getElementById("save-science-note");
+
+    let cancelButton =
+        document.getElementById("cancel-science-note");
 
     if (saveButton) {
         saveButton.addEventListener("click", saveScienceNote);
     }
 
     if (cancelButton) {
-        cancelButton.addEventListener("click", cancelScienceNoteEdit);
+        cancelButton.addEventListener(
+            "click",
+            cancelScienceNoteEdit
+        );
     }
 });

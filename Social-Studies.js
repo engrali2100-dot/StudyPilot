@@ -3,71 +3,102 @@
     "use strict";
 
     // ==========================================
-    // SOCIAL STUDIES - TASK MANAGER
+    // SOCIAL STUDIES - SUPABASE TASK MANAGER
     // ==========================================
 
-    const TASK_KEY = "socialTasks";
-    const COMPLETED_KEY = "completedSocialTasks";
+    const SOCIAL_SUBJECT_ID = 6;
     const NOTES_KEY = "socialNotes";
 
-    function loadData(key, fallback) {
-        try {
-            const data = localStorage.getItem(key);
-            return data === null ? fallback : JSON.parse(data);
-        } catch (error) {
-            console.error("Storage loading error:", key, error);
-            return fallback;
-        }
-    }
+    let tasks = [];
+    let completedTasks = [];
+    let socialStudentId = null;
 
-    function saveData(key, data) {
-        try {
-            localStorage.setItem(key, JSON.stringify(data));
-            return true;
-        } catch (error) {
-            console.error("Storage saving error:", key, error);
-            alert("Could not save your changes. Check your browser storage.");
-            return false;
-        }
-    }
+    const supabase = window.StudyPilotSupabase;
 
     // ==========================================
-    // LOAD TASKS
+    // FORMAT DATABASE TASK
     // ==========================================
 
-    let tasks = loadData(TASK_KEY, []);
-    let completedTasks = loadData(COMPLETED_KEY, []);
-
-    if (!Array.isArray(tasks)) tasks = [];
-    if (!Array.isArray(completedTasks)) completedTasks = [];
-
-    tasks = tasks.map(task => {
-        if (typeof task === "string") {
-            return {
-                text: task,
-                dueDate: "",
-                priority: "medium"
-            };
-        }
-
+    function formatSocialTask(row) {
         return {
-            text: task.text || "",
-            dueDate: task.dueDate || "",
-            priority: ["high", "medium", "low"].includes(task.priority)
-                ? task.priority
-                : "medium"
+            id: row.id,
+            text: row.title,
+            dueDate: row.due_date || "",
+            priority: row.priority || "medium",
+            createdAt: row.created_at,
+            completedAt: row.completed_at,
+            subject: "Social Studies"
         };
-    });
+    }
 
-    completedTasks = completedTasks.map(task =>
-        typeof task === "string" ? task : task.text || ""
-    );
+    // ==========================================
+    // LOAD TASKS FROM SUPABASE
+    // ==========================================
 
-    function saveTasks() {
-        const firstSave = saveData(TASK_KEY, tasks);
-        const secondSave = saveData(COMPLETED_KEY, completedTasks);
+    async function loadSocialTasks() {
+        try {
+            if (!supabase) {
+                throw new Error("Supabase connection is unavailable.");
+            }
 
-        return firstSave && secondSave;
+            const { data: { user }, error: authError } =
+                await supabase.auth.getUser();
+
+            if (authError) throw authError;
+
+            if (!user) {
+                throw new Error("No authenticated student found.");
+            }
+
+            socialStudentId = user.id;
+
+            const { data, error } = await supabase
+                .from("tasks")
+                .select("*")
+                .eq("student_id", socialStudentId)
+                .eq("subject_id", SOCIAL_SUBJECT_ID)
+                .order("created_at", { ascending: true });
+
+            if (error) throw error;
+
+            tasks = [];
+            completedTasks = [];
+
+            data.forEach(row => {
+                const task = formatSocialTask(row);
+
+                if (row.is_completed) {
+                    completedTasks.push(task);
+                } else {
+                    tasks.push(task);
+                }
+            });
+
+            console.log(
+                "Social Studies tasks loaded from Supabase:",
+                data.length
+            );
+
+        } catch (error) {
+            console.error("Social Studies loading error:", error);
+            alert("Could not load Social Studies tasks. Please refresh.");
+        }
+    }
+
+    // ==========================================
+    // TRACKER HELPERS
+    // ==========================================
+
+    function trackCreated(task) {
+        if (typeof window.recordTaskCreated === "function") {
+            window.recordTaskCreated(task, "Social Studies");
+        }
+    }
+
+    function trackCompleted(task) {
+        if (typeof window.recordTaskCompleted === "function") {
+            window.recordTaskCompleted(task, "Social Studies");
+        }
     }
 
     // ==========================================
@@ -112,7 +143,7 @@
     // ADD TASK
     // ==========================================
 
-    function addTask() {
+    async function addTask() {
         const input = document.getElementById("task-input");
         const dateInput = document.getElementById("task-date");
         const priorityInput = document.getElementById("task-priority");
@@ -127,36 +158,58 @@
             return;
         }
 
-        const task = {
-            text: text,
-            dueDate: dateInput ? dateInput.value : "",
-            priority: priorityInput &&
-                ["high", "medium", "low"].includes(priorityInput.value)
-                    ? priorityInput.value
-                    : "medium"
-        };
-
-        tasks.push(task);
-
-        if (!saveTasks()) {
-            tasks.pop();
+        if (!socialStudentId) {
+            alert("Student account not found. Please refresh.");
             return;
         }
 
-        input.value = "";
+        const newTaskData = {
+            student_id: socialStudentId,
+            subject_id: SOCIAL_SUBJECT_ID,
+            title: text,
+            due_date: dateInput && dateInput.value
+                ? dateInput.value
+                : null,
+            priority: priorityInput &&
+                ["high", "medium", "low"].includes(priorityInput.value)
+                    ? priorityInput.value
+                    : "medium",
+            is_completed: false
+        };
 
-        if (dateInput) dateInput.value = "";
-        if (priorityInput) priorityInput.value = "medium";
+        try {
+            const { data, error } = await supabase
+                .from("tasks")
+                .insert(newTaskData)
+                .select()
+                .single();
 
-        showTasks();
-        input.focus();
+            if (error) throw error;
+
+            const newTask = formatSocialTask(data);
+            tasks.push(newTask);
+
+            trackCreated(newTask);
+
+            input.value = "";
+
+            if (dateInput) dateInput.value = "";
+            if (priorityInput) priorityInput.value = "medium";
+
+            showTasks();
+            input.focus();
+
+        } catch (error) {
+            console.error("Social Studies add error:", error);
+            alert("Could not add task. Please try again.");
+        }
     }
 
     // ==========================================
     // EDIT TASK
     // ==========================================
 
-    function editTask(index) {
+    async function editTask(index) {
         const task = tasks[index];
         if (!task) return;
 
@@ -190,66 +243,112 @@
             return;
         }
 
-        const oldTask = { ...task };
+        try {
+            const { data, error } = await supabase
+                .from("tasks")
+                .update({
+                    title: newText.trim(),
+                    due_date: newDate.trim() || null,
+                    priority: priority
+                })
+                .eq("id", task.id)
+                .eq("student_id", socialStudentId)
+                .eq("subject_id", SOCIAL_SUBJECT_ID)
+                .select()
+                .maybeSingle();
 
-        tasks[index] = {
-            text: newText.trim(),
-            dueDate: newDate.trim(),
-            priority: priority
-        };
+            if (error) throw error;
 
-        if (!saveTasks()) {
-            tasks[index] = oldTask;
-            return;
+            if (!data) {
+                throw new Error("Task was not found or could not be updated.");
+            }
+
+            tasks[index] = formatSocialTask(data);
+
+            showTasks();
+
+        } catch (error) {
+            console.error("Social Studies edit error:", error);
+            alert("Could not update task. Please try again.");
         }
-
-        showTasks();
     }
 
     // ==========================================
     // DELETE TASK
     // ==========================================
 
-    function deleteTask(index) {
-        if (!tasks[index]) return;
+    async function deleteTask(index) {
+        const task = tasks[index];
+        if (!task) return;
 
         if (!confirm("Delete this task?")) return;
 
-        const deleted = tasks.splice(index, 1)[0];
+        try {
+            const { error } = await supabase
+                .from("tasks")
+                .delete()
+                .eq("id", task.id)
+                .eq("student_id", socialStudentId)
+                .eq("subject_id", SOCIAL_SUBJECT_ID);
 
-        if (!saveTasks()) {
-            tasks.splice(index, 0, deleted);
-            return;
+            if (error) throw error;
+
+            tasks.splice(index, 1);
+            showTasks();
+
+        } catch (error) {
+            console.error("Social Studies delete error:", error);
+            alert("Could not delete task. Please try again.");
         }
-
-        showTasks();
     }
 
     // ==========================================
     // COMPLETE TASK
     // ==========================================
 
-    function completeTask(index) {
+    async function completeTask(index) {
         const task = tasks[index];
         if (!task) return;
 
-        tasks.splice(index, 1);
-        completedTasks.push(task.text);
+        try {
+            const { data, error } = await supabase
+                .from("tasks")
+                .update({
+                    is_completed: true,
+                    completed_at: new Date().toISOString()
+                })
+                .eq("id", task.id)
+                .eq("student_id", socialStudentId)
+                .eq("subject_id", SOCIAL_SUBJECT_ID)
+                .select()
+                .maybeSingle();
 
-        if (!saveTasks()) {
-            completedTasks.pop();
-            tasks.splice(index, 0, task);
-            return;
+            if (error) throw error;
+
+            if (!data) {
+                throw new Error("Task was not found or could not be completed.");
+            }
+
+            const completedTask = formatSocialTask(data);
+
+            tasks.splice(index, 1);
+            completedTasks.push(completedTask);
+
+            trackCompleted(completedTask);
+
+            showTasks();
+
+        } catch (error) {
+            console.error("Social Studies completion error:", error);
+            alert("Could not complete task. Please try again.");
         }
-
-        showTasks();
     }
 
     // ==========================================
     // CLEAR COMPLETED TASKS
     // ==========================================
 
-    function clearCompletedTasks() {
+    async function clearCompletedTasks() {
         if (completedTasks.length === 0) {
             alert("There are no completed tasks!");
             return;
@@ -257,15 +356,25 @@
 
         if (!confirm("Delete all completed tasks?")) return;
 
-        const oldCompleted = [...completedTasks];
-        completedTasks = [];
+        try {
+            const completedIds = completedTasks.map(task => task.id);
 
-        if (!saveTasks()) {
-            completedTasks = oldCompleted;
-            return;
+            const { error } = await supabase
+                .from("tasks")
+                .delete()
+                .in("id", completedIds)
+                .eq("student_id", socialStudentId)
+                .eq("subject_id", SOCIAL_SUBJECT_ID);
+
+            if (error) throw error;
+
+            completedTasks = [];
+            showTasks();
+
+        } catch (error) {
+            console.error("Social Studies clear error:", error);
+            alert("Could not clear completed tasks. Please try again.");
         }
-
-        showTasks();
     }
 
     // ==========================================
@@ -364,7 +473,7 @@
 
         completedTasks.forEach(task => {
             const item = document.createElement("li");
-            item.textContent = "✓ " + task;
+            item.textContent = "✓ " + task.text;
             completedList.appendChild(item);
         });
 
@@ -372,27 +481,45 @@
     }
 
     // ==========================================
-    // QUICK NOTES
+    // QUICK NOTES - LOCAL STORAGE
     // ==========================================
 
-    let socialNotes = loadData(NOTES_KEY, []);
-    if (!Array.isArray(socialNotes)) socialNotes = [];
+    function loadNotes() {
+        try {
+            const data = localStorage.getItem(NOTES_KEY);
+            const notes = data === null ? [] : JSON.parse(data);
 
-    socialNotes = socialNotes.map(note => {
-        if (typeof note === "string") {
-            return { title: "Note", content: note };
+            if (!Array.isArray(notes)) return [];
+
+            return notes.map(note => {
+                if (typeof note === "string") {
+                    return { title: "Note", content: note };
+                }
+
+                return {
+                    title: note.title || "",
+                    content: note.content || ""
+                };
+            });
+
+        } catch (error) {
+            console.error("Social Notes loading error:", error);
+            return [];
         }
+    }
 
-        return {
-            title: note.title || "",
-            content: note.content || ""
-        };
-    });
-
+    let socialNotes = loadNotes();
     let editingNoteIndex = null;
 
     function saveSocialNotes() {
-        return saveData(NOTES_KEY, socialNotes);
+        try {
+            localStorage.setItem(NOTES_KEY, JSON.stringify(socialNotes));
+            return true;
+        } catch (error) {
+            console.error("Social Notes saving error:", error);
+            alert("Could not save your note. Check browser storage.");
+            return false;
+        }
     }
 
     function showSocialNotes() {
@@ -424,8 +551,11 @@
             editButton.textContent = "Edit";
 
             editButton.addEventListener("click", () => {
-                const titleInput = document.getElementById("social-note-title");
-                const contentInput = document.getElementById("social-note-content");
+                const titleInput =
+                    document.getElementById("social-note-title");
+
+                const contentInput =
+                    document.getElementById("social-note-content");
 
                 if (!titleInput || !contentInput) return;
 
@@ -434,11 +564,16 @@
 
                 editingNoteIndex = index;
 
-                const saveButton = document.getElementById("save-social-note");
-                const cancelButton = document.getElementById("cancel-social-note");
+                const saveButton =
+                    document.getElementById("save-social-note");
+
+                const cancelButton =
+                    document.getElementById("cancel-social-note");
 
                 if (saveButton) saveButton.textContent = "Update Note";
-                if (cancelButton) cancelButton.style.display = "inline-block";
+                if (cancelButton) {
+                    cancelButton.style.display = "inline-block";
+                }
 
                 titleInput.focus();
             });
@@ -466,8 +601,11 @@
     }
 
     function saveSocialNote() {
-        const titleInput = document.getElementById("social-note-title");
-        const contentInput = document.getElementById("social-note-content");
+        const titleInput =
+            document.getElementById("social-note-title");
+
+        const contentInput =
+            document.getElementById("social-note-content");
 
         if (!titleInput || !contentInput) return;
 
@@ -483,12 +621,14 @@
 
         if (editingNoteIndex !== null) {
             const oldNote = socialNotes[editingNoteIndex];
+
             socialNotes[editingNoteIndex] = note;
 
             if (!saveSocialNotes()) {
                 socialNotes[editingNoteIndex] = oldNote;
                 return;
             }
+
         } else {
             socialNotes.push(note);
 
@@ -503,8 +643,11 @@
 
         editingNoteIndex = null;
 
-        const saveButton = document.getElementById("save-social-note");
-        const cancelButton = document.getElementById("cancel-social-note");
+        const saveButton =
+            document.getElementById("save-social-note");
+
+        const cancelButton =
+            document.getElementById("cancel-social-note");
 
         if (saveButton) saveButton.textContent = "Save Note";
         if (cancelButton) cancelButton.style.display = "none";
@@ -513,16 +656,22 @@
     }
 
     function cancelSocialNoteEdit() {
-        const titleInput = document.getElementById("social-note-title");
-        const contentInput = document.getElementById("social-note-content");
+        const titleInput =
+            document.getElementById("social-note-title");
+
+        const contentInput =
+            document.getElementById("social-note-content");
 
         if (titleInput) titleInput.value = "";
         if (contentInput) contentInput.value = "";
 
         editingNoteIndex = null;
 
-        const saveButton = document.getElementById("save-social-note");
-        const cancelButton = document.getElementById("cancel-social-note");
+        const saveButton =
+            document.getElementById("save-social-note");
+
+        const cancelButton =
+            document.getElementById("cancel-social-note");
 
         if (saveButton) saveButton.textContent = "Save Note";
         if (cancelButton) cancelButton.style.display = "none";
@@ -532,31 +681,44 @@
     // INITIALIZATION
     // ==========================================
 
-    function initializeSocialStudies() {
+    async function initializeSocialStudies() {
         const dateInput = document.getElementById("task-date");
 
         if (dateInput) {
             dateInput.min = getDateString(new Date());
         }
 
-        const saveButton = document.getElementById("save-social-note");
-        const cancelButton = document.getElementById("cancel-social-note");
+        const saveButton =
+            document.getElementById("save-social-note");
+
+        const cancelButton =
+            document.getElementById("cancel-social-note");
 
         if (saveButton) {
             saveButton.addEventListener("click", saveSocialNote);
         }
 
         if (cancelButton) {
-            cancelButton.addEventListener("click", cancelSocialNoteEdit);
+            cancelButton.addEventListener(
+                "click",
+                cancelSocialNoteEdit
+            );
         }
+
+        await loadSocialTasks();
 
         showTasks();
         showSocialNotes();
 
-        console.log("StudyPilot Social Studies initialized successfully.");
+        console.log(
+            "StudyPilot Social Studies initialized successfully."
+        );
     }
 
-    // Make inline HTML buttons work.
+    // ==========================================
+    // HTML BUTTON ACCESS
+    // ==========================================
+
     window.addTask = addTask;
     window.clearCompletedTasks = clearCompletedTasks;
 
@@ -571,6 +733,3 @@
     }
 
 })();
-// MAKE HTML BUTTON FUNCTIONS ACCESSIBLE
-window.addTask = addTask;
-window.clearCompletedTasks = clearCompletedTasks;
