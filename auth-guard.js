@@ -12,10 +12,7 @@ const SUPABASE_KEY = "sb_publishable_FJ5TeyqC3k8Jiqb3fHiArA_CLwVg2KC";
 document.addEventListener("DOMContentLoaded", async () => {
 
     try {
-        const supabaseClient = window.supabase.createClient(
-            SUPABASE_URL,
-            SUPABASE_KEY
-        );
+       const supabaseClient = window.StudyPilotSupabase;
 
         // CHECK LOGIN SESSION
         const { data, error } = await supabaseClient.auth.getSession();
