@@ -978,11 +978,12 @@ document.addEventListener("DOMContentLoaded", function() {
 });
 
 
+
 /* ==========================================
    WELCOME SYSTEM
 ========================================== */
 
-document.addEventListener("DOMContentLoaded", function() {
+document.addEventListener("DOMContentLoaded", async function() {
 
     const overlay = document.getElementById("welcomeOverlay");
     const nameInput = document.getElementById("visitorName");
@@ -994,19 +995,60 @@ document.addEventListener("DOMContentLoaded", function() {
         return;
     }
 
-    const savedName = localStorage.getItem("studypilotVisitorName");
-    const skipped = localStorage.getItem("studypilotWelcomeSkipped");
+    let isLoggedIn = false;
+    let accountName = "";
+
+    // Check the authenticated Supabase account
+    try {
+        const supabase = window.StudyPilotSupabase;
+
+        if (supabase) {
+            const { data: { user }, error } =
+                await supabase.auth.getUser();
+
+            if (error) throw error;
+
+            if (user) {
+                isLoggedIn = true;
+
+                const { data: student, error: studentError } =
+                    await supabase
+                        .from("students")
+                        .select("full_name")
+                        .eq("id", user.id)
+                        .maybeSingle();
+
+                if (studentError) throw studentError;
+
+                accountName =
+                    student?.full_name ||
+                    user.user_metadata?.full_name ||
+                    user.email ||
+                    "Student";
+            }
+        }
+
+    } catch (error) {
+        console.error("Failed to load student name:", error);
+    }
+
+    const savedName =
+        localStorage.getItem("studypilotVisitorName");
+
+    const skipped =
+        localStorage.getItem("studypilotWelcomeSkipped");
 
     function showGreeting(name) {
 
-        const heroContent = document.querySelector(".hero-content");
+        const heroContent =
+            document.querySelector(".hero-content");
 
         if (!heroContent) return;
 
-        let greeting = document.getElementById("visitorGreeting");
+        let greeting =
+            document.getElementById("visitorGreeting");
 
         if (!greeting) {
-
             greeting = document.createElement("p");
             greeting.id = "visitorGreeting";
             greeting.className = "visitor-greeting";
@@ -1026,7 +1068,13 @@ document.addEventListener("DOMContentLoaded", function() {
         translateElement(greeting, getLanguage());
     }
 
-    if (savedName) {
+    // Logged-in students always use their account name
+    if (isLoggedIn) {
+
+        overlay.style.display = "none";
+        showGreeting(accountName);
+
+    } else if (savedName) {
 
         overlay.style.display = "none";
         showGreeting(savedName);
@@ -1037,6 +1085,8 @@ document.addEventListener("DOMContentLoaded", function() {
     }
 
     saveButton.addEventListener("click", function() {
+
+        if (isLoggedIn) return;
 
         const name = nameInput.value.trim();
 
@@ -1051,7 +1101,6 @@ document.addEventListener("DOMContentLoaded", function() {
         overlay.style.display = "none";
 
         showGreeting(name);
-
     });
 
     nameInput.addEventListener("keydown", function(event) {
@@ -1064,15 +1113,22 @@ document.addEventListener("DOMContentLoaded", function() {
 
     skipButton.addEventListener("click", function() {
 
-        localStorage.setItem("studypilotWelcomeSkipped", "true");
+        if (isLoggedIn) return;
+
+        localStorage.setItem(
+            "studypilotWelcomeSkipped",
+            "true"
+        );
 
         overlay.style.display = "none";
-
     });
 
-    if (navLinks && !document.getElementById("changeNameButton")) {
+    // Visitors can still change their chosen name
+    if (!isLoggedIn && navLinks &&
+        !document.getElementById("changeNameButton")) {
 
-        const changeButton = document.createElement("button");
+        const changeButton =
+            document.createElement("button");
 
         changeButton.id = "changeNameButton";
         changeButton.type = "button";
@@ -1095,9 +1151,7 @@ document.addEventListener("DOMContentLoaded", function() {
                 localStorage.getItem("studypilotVisitorName") || "";
 
             overlay.style.display = "flex";
-
             nameInput.focus();
-
         });
 
         navLinks.appendChild(changeButton);
@@ -1105,6 +1159,7 @@ document.addEventListener("DOMContentLoaded", function() {
     }
 
 });
+
 
 
 /* ==========================================
