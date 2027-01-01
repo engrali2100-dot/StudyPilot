@@ -1,0 +1,114 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Profile | StudyPilot</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <nav class="navbar">
+        <div class="brand">
+            <img src="logo.png" alt="StudyPilot Logo">
+            <h2>StudyPilot</h2>
+        </div>
+
+        <div class="nav-links">
+            <a href="index.html">Home</a>
+            <a href="dashboard.html">Dashboard</a>
+            <a href="profile.html" class="active">Profile</a>
+
+            <button type="button" id="logoutButton" class="logout-button">
+                Logout
+            </button>
+        </div>
+    </nav>
+
+    <main class="profile-page">
+
+        <section class="profile-header">
+            <h1>My Profile</h1>
+            <p>Manage your StudyPilot account and personal settings.</p>
+        </section>
+
+        <section class="profile-card">
+
+            <div class="profile-picture-section">
+                <div class="profile-picture" id="profilePicture">
+                    👤
+                </div>
+
+                <h2 id="profileDisplayName">Student</h2>
+                <p id="profileRegistrationName">Loading account...</p>
+            </div>
+
+            <div class="profile-divider"></div>
+
+            <div class="profile-information">
+                <h2>Personal Information</h2>
+
+                <div class="profile-field">
+                    <label>Registration Name</label>
+                    <p id="registrationName">Loading...</p>
+                </div>
+
+                <div class="profile-field">
+                    <label>Custom Display Name</label>
+                    <p id="displayName">Loading...</p>
+                </div>
+
+                <button type="button" id="editDisplayName">
+                    Change Display Name
+                </button>
+            </div>
+
+        </section>
+
+        <section class="profile-card account-settings">
+            <h2>Account Settings</h2>
+
+            <div class="profile-setting">
+                <div>
+                    <h3>Delete Account</h3>
+                    <p>Request deletion of your StudyPilot account.</p>
+                </div>
+
+                <button type="button" id="deleteAccountButton">
+                    Delete Account
+                </button>
+            </div>
+
+            <div class="profile-setting">
+                <div>
+                    <h3>Restore Account</h3>
+                    <p>Restore your account during its 30-day recovery period.</p>
+                </div>
+
+                <button type="button" id="restoreAccountButton">
+                    Restore Account
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+<!-- SUPABASE CONNECTION -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-client.js"></script>
+
+<!-- TASK MIGRATION REQUIRED BY AUTH GUARD -->
+<script src="task-migration.js"></script>
+
+<!-- AUTHENTICATION -->
+<script src="auth-guard.js"></script>
+
+<!-- PROFILE DASHBOARD -->
+<script src="profile.js"></script>
+
+
+</body>
+</html>
