@@ -979,6 +979,7 @@ document.addEventListener("DOMContentLoaded", function() {
 
 
 
+
 /* ==========================================
    WELCOME SYSTEM
 ========================================== */
@@ -997,6 +998,7 @@ document.addEventListener("DOMContentLoaded", async function() {
 
     let isLoggedIn = false;
     let accountName = "";
+    let accountId = null;
 
     // Check the authenticated Supabase account
     try {
@@ -1010,6 +1012,7 @@ document.addEventListener("DOMContentLoaded", async function() {
 
             if (user) {
                 isLoggedIn = true;
+                accountId = user.id;
 
                 const { data: student, error: studentError } =
                     await supabase
@@ -1032,8 +1035,12 @@ document.addEventListener("DOMContentLoaded", async function() {
         console.error("Failed to load student name:", error);
     }
 
-    const savedName =
-        localStorage.getItem("studypilotVisitorName");
+    // Keep visitor names separate from student display names
+    const nameStorageKey = isLoggedIn
+        ? `studypilotCustomDisplayName_${accountId}`
+        : "studypilotVisitorName";
+
+    const savedName = localStorage.getItem(nameStorageKey);
 
     const skipped =
         localStorage.getItem("studypilotWelcomeSkipped");
@@ -1068,25 +1075,21 @@ document.addEventListener("DOMContentLoaded", async function() {
         translateElement(greeting, getLanguage());
     }
 
-    // Logged-in students always use their account name
-    if (isLoggedIn) {
+    // Choose the correct displayed name
+    const displayedName = isLoggedIn
+        ? (savedName || accountName)
+        : savedName;
 
+    if (displayedName) {
         overlay.style.display = "none";
-        showGreeting(accountName);
+        showGreeting(displayedName);
 
-    } else if (savedName) {
-
-        overlay.style.display = "none";
-        showGreeting(savedName);
-
-    } else if (skipped === "true") {
-
+    } else if (!isLoggedIn && skipped === "true") {
         overlay.style.display = "none";
     }
 
+    // Save the name without changing the Supabase registration name
     saveButton.addEventListener("click", function() {
-
-        if (isLoggedIn) return;
 
         const name = nameInput.value.trim();
 
@@ -1095,8 +1098,11 @@ document.addEventListener("DOMContentLoaded", async function() {
             return;
         }
 
-        localStorage.setItem("studypilotVisitorName", name);
-        localStorage.removeItem("studypilotWelcomeSkipped");
+        localStorage.setItem(nameStorageKey, name);
+
+        if (!isLoggedIn) {
+            localStorage.removeItem("studypilotWelcomeSkipped");
+        }
 
         overlay.style.display = "none";
 
@@ -1123,8 +1129,8 @@ document.addEventListener("DOMContentLoaded", async function() {
         overlay.style.display = "none";
     });
 
-    // Visitors can still change their chosen name
-    if (!isLoggedIn && navLinks &&
+    // Both visitors and logged-in students can change their displayed name
+    if (navLinks &&
         !document.getElementById("changeNameButton")) {
 
         const changeButton =
@@ -1148,7 +1154,8 @@ document.addEventListener("DOMContentLoaded", async function() {
         changeButton.addEventListener("click", function() {
 
             nameInput.value =
-                localStorage.getItem("studypilotVisitorName") || "";
+                localStorage.getItem(nameStorageKey) ||
+                (isLoggedIn ? accountName : "");
 
             overlay.style.display = "flex";
             nameInput.focus();
@@ -1159,8 +1166,6 @@ document.addEventListener("DOMContentLoaded", async function() {
     }
 
 });
-
-
 
 /* ==========================================
    BACK TO TOP
