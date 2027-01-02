@@ -5,13 +5,8 @@
 // STUDYPILOT - SUPABASE AUTHENTICATION
 // ==========================================
 
-const SUPABASE_URL = "https://adtoebriudsckgpjrrcm.supabase.co";
-const SUPABASE_KEY = "sb_publishable_FJ5TeyqC3k8Jiqb3fHiArA_CLwVg2KC";
-
-const supabaseClient = window.supabase.createClient(
-    SUPABASE_URL,
-    SUPABASE_KEY
-);
+// Reuse the shared Supabase client
+const supabaseClient = window.StudyPilotSupabase;
 
 // ==========================================
 // PAGE ELEMENTS
@@ -45,16 +40,55 @@ const RESET_REDIRECT_URL =
     "https://engrali2100-dot.github.io/StudyPilot/reset-password.html";
 
 // ==========================================
+// ROUTE AUTHENTICATED STUDENTS
+// ==========================================
+
+async function redirectAuthenticatedStudent() {
+
+    const { data: userData, error: userError } =
+        await supabaseClient.auth.getUser();
+
+    if (userError) throw userError;
+
+    const user = userData.user;
+
+    if (!user) {
+        window.location.replace("login.html");
+        return;
+    }
+
+    const { data: student, error: studentError } =
+        await supabaseClient
+            .from("students")
+            .select("deletion_requested_at")
+            .eq("id", user.id)
+            .maybeSingle();
+
+    if (studentError) {
+        throw studentError;
+    }
+
+    if (student?.deletion_requested_at) {
+        window.location.replace("profile.html");
+        return;
+    }
+
+    window.location.replace("index.html");
+}
+
+// ==========================================
 // SWITCH BETWEEN SIGN IN AND SIGN UP
 // ==========================================
 
 switchButton.addEventListener("click", () => {
+
     isSignUp = !isSignUp;
 
     authMessage.textContent = "";
     authForm.reset();
 
     if (isSignUp) {
+
         formTitle.textContent = "Create Your Account";
         formSubtitle.textContent =
             "Join StudyPilot and organize your studies.";
@@ -65,13 +99,16 @@ switchButton.addEventListener("click", () => {
 
         confirmPasswordGroup.classList.remove("hidden");
         confirmPassword.required = true;
+
         fullNameGroup.classList.remove("hidden");
-fullName.required = true;
+        fullName.required = true;
+
         password.setAttribute("autocomplete", "new-password");
 
         forgotPasswordButton.classList.add("hidden");
 
     } else {
+
         formTitle.textContent = "Welcome Back!";
         formSubtitle.textContent =
             "Sign in to continue your learning journey.";
@@ -82,12 +119,16 @@ fullName.required = true;
 
         confirmPasswordGroup.classList.add("hidden");
         confirmPassword.required = false;
+
         fullNameGroup.classList.add("hidden");
-fullName.required = false;
+        fullName.required = false;
+
         password.setAttribute("autocomplete", "current-password");
 
         forgotPasswordButton.classList.remove("hidden");
+
     }
+
 });
 
 // ==========================================
@@ -95,6 +136,7 @@ fullName.required = false;
 // ==========================================
 
 forgotPasswordButton.addEventListener("click", async () => {
+
     const email = document.getElementById("email").value.trim();
 
     authMessage.textContent = "";
@@ -102,6 +144,7 @@ forgotPasswordButton.addEventListener("click", async () => {
     if (!email) {
         authMessage.textContent =
             "Please enter your email address first.";
+
         document.getElementById("email").focus();
         return;
     }
@@ -110,6 +153,7 @@ forgotPasswordButton.addEventListener("click", async () => {
     forgotPasswordButton.textContent = "Sending...";
 
     try {
+
         const { error } =
             await supabaseClient.auth.resetPasswordForEmail(email, {
                 redirectTo: RESET_REDIRECT_URL
@@ -121,14 +165,19 @@ forgotPasswordButton.addEventListener("click", async () => {
             "If an account exists for this email, a password recovery link will be sent. Please check your inbox.";
 
     } catch (error) {
+
         console.error("Password recovery request error:", error);
 
         authMessage.textContent =
             "Could not send the recovery email. Please try again.";
+
     } finally {
+
         forgotPasswordButton.disabled = false;
         forgotPasswordButton.textContent = "Forgot Password?";
+
     }
+
 });
 
 // ==========================================
@@ -136,6 +185,7 @@ forgotPasswordButton.addEventListener("click", async () => {
 // ==========================================
 
 authForm.addEventListener("submit", async (event) => {
+
     event.preventDefault();
 
     const email = document.getElementById("email").value.trim();
@@ -152,27 +202,32 @@ authForm.addEventListener("submit", async (event) => {
     submitButton.textContent = "Please wait...";
 
     try {
+
         if (isSignUp) {
 
-          const { data, error } =
-    await supabaseClient.auth.signUp({
-        email: email,
-        password: enteredPassword,
-        options: {
-            emailRedirectTo: REDIRECT_URL,
-            data: {
-                full_name: fullName.value.trim()
-            }
-        }
-    });
+            const { data, error } =
+                await supabaseClient.auth.signUp({
+                    email: email,
+                    password: enteredPassword,
+                    options: {
+                        emailRedirectTo: REDIRECT_URL,
+                        data: {
+                            full_name: fullName.value.trim()
+                        }
+                    }
+                });
 
             if (error) throw error;
 
             if (data.session) {
-                window.location.href = "index.html";
+
+                await redirectAuthenticatedStudent();
+
             } else {
+
                 authMessage.textContent =
                     "Account created! Please check your email and click the confirmation link.";
+
             }
 
         } else {
@@ -185,26 +240,53 @@ authForm.addEventListener("submit", async (event) => {
 
             if (error) throw error;
 
-            window.location.href = "index.html";
+            await redirectAuthenticatedStudent();
+
         }
 
     } catch (error) {
-        authMessage.textContent = error.message;
+
+        console.error("Authentication error:", error);
+
+        authMessage.textContent =
+            "Could not complete authentication. Please try again.";
 
     } finally {
+
         submitButton.disabled = false;
+
         submitButton.textContent = isSignUp
             ? "Create Account"
             : "Sign In";
+
     }
+
 });
 
 // ==========================================
 // CHECK EXISTING SESSION
 // ==========================================
 
-supabaseClient.auth.getSession().then(({ data }) => {
-    if (data.session) {
-        window.location.href = "index.html";
+(async function checkExistingSession() {
+
+    try {
+
+        const { data, error } =
+            await supabaseClient.auth.getSession();
+
+        if (error) throw error;
+
+        if (data.session) {
+            await redirectAuthenticatedStudent();
+        }
+
+    } catch (error) {
+
+        console.error(
+            "Existing session check failed:",
+            error
+        );
+
     }
-});
+
+})();
