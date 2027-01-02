@@ -3031,3 +3031,19 @@ body.dark-mode .achievement-rarity-heading {
         align-items: flex-start;
     }
 }
+/* ==========================================
+   DISABLED PROFILE BUTTONS
+========================================== */
+
+.profile-setting button:disabled {
+    background: #AAB8C5;
+    color: #FFFFFF;
+    cursor: not-allowed;
+    opacity: 0.75;
+    transform: none;
+}
+
+.profile-setting button:disabled:hover {
+    background: #AAB8C5;
+    transform: none;
+}
