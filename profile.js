@@ -24,6 +24,12 @@ document.addEventListener("DOMContentLoaded", async function() {
     const editButton =
         document.getElementById("editDisplayName");
 
+    const deleteButton =
+        document.getElementById("deleteAccountButton");
+
+    const restoreButton =
+        document.getElementById("restoreAccountButton");
+
     if (!supabase) {
         console.error("Supabase client is unavailable.");
         alert("Could not connect to StudyPilot. Please refresh.");
@@ -32,7 +38,10 @@ document.addEventListener("DOMContentLoaded", async function() {
 
     try {
 
-        // Identify the authenticated student
+        // ==========================================
+        // IDENTIFY THE AUTHENTICATED STUDENT
+        // ==========================================
+
         const { data: userData, error: userError } =
             await supabase.auth.getUser();
 
@@ -45,11 +54,14 @@ document.addEventListener("DOMContentLoaded", async function() {
             return;
         }
 
-        // Load the original registration name
+        // ==========================================
+        // LOAD STUDENT INFORMATION
+        // ==========================================
+
         const { data: student, error: studentError } =
             await supabase
                 .from("students")
-                .select("full_name")
+                .select("full_name, deletion_requested_at")
                 .eq("id", user.id)
                 .maybeSingle();
 
@@ -60,35 +72,37 @@ document.addEventListener("DOMContentLoaded", async function() {
             user.user_metadata?.full_name ||
             "Student";
 
-        // Load the private custom display name
+        // ==========================================
+        // CUSTOM DISPLAY NAME
+        // ==========================================
+
         const displayNameKey =
             `studypilotCustomDisplayName_${user.id}`;
 
-        const customDisplayName =
-            localStorage.getItem(displayNameKey);
-
-        const displayName =
-            customDisplayName || registrationName;
-
-        // Display the information
-        registrationNameElement.textContent =
+        let currentDisplayName =
+            localStorage.getItem(displayNameKey) ||
             registrationName;
 
-        displayNameElement.textContent =
-            displayName;
+        function updateDisplayName(name) {
 
-        profileDisplayName.textContent =
-            displayName;
+            registrationNameElement.textContent =
+                registrationName;
 
-        profileRegistrationName.textContent =
-            "Registration name: " + registrationName;
+            displayNameElement.textContent = name;
 
-        // Change custom display name
+            profileDisplayName.textContent = name;
+
+            profileRegistrationName.textContent =
+                "Registration name: " + registrationName;
+        }
+
+        updateDisplayName(currentDisplayName);
+
         editButton.addEventListener("click", function() {
 
             const newName = prompt(
                 "Enter your new display name:",
-                displayName
+                currentDisplayName
             );
 
             if (newName === null) return;
@@ -105,13 +119,195 @@ document.addEventListener("DOMContentLoaded", async function() {
                 cleanedName
             );
 
-            displayNameElement.textContent =
-                cleanedName;
+            currentDisplayName = cleanedName;
 
-            profileDisplayName.textContent =
-                cleanedName;
+            updateDisplayName(currentDisplayName);
 
             alert("Your display name has been updated!");
+
+        });
+
+        // ==========================================
+        // ACCOUNT DELETION STATUS
+        // ==========================================
+
+        const accountSettings =
+            document.querySelector(".account-settings");
+
+        const deletionStatus =
+            document.createElement("p");
+
+        deletionStatus.id = "deletionStatus";
+        deletionStatus.style.marginBottom = "20px";
+
+        if (accountSettings) {
+            const firstSetting =
+                accountSettings.querySelector(".profile-setting");
+
+            accountSettings.insertBefore(
+                deletionStatus,
+                firstSetting
+            );
+        }
+
+        let deletionRequestedAt =
+            student?.deletion_requested_at || null;
+
+        function updateDeletionUI() {
+
+            const requestIsPending =
+                Boolean(deletionRequestedAt);
+
+            deleteButton.disabled = requestIsPending;
+            restoreButton.disabled = !requestIsPending;
+
+            if (requestIsPending) {
+
+                const requestDate =
+                    new Date(deletionRequestedAt);
+
+                const formattedDate =
+                    requestDate.toLocaleString();
+
+                deletionStatus.textContent =
+                    "Deletion request recorded on " +
+                    formattedDate +
+                    ". Your account is in its 30-day recovery period. " +
+                    "You can request restoration while recovery is available.";
+
+            } else {
+
+                deletionStatus.textContent =
+                    "Your account is active. No deletion request is pending.";
+
+            }
+        }
+
+        updateDeletionUI();
+
+        // ==========================================
+        // REQUEST ACCOUNT DELETION
+        // ==========================================
+
+        deleteButton.addEventListener("click", async function() {
+
+            const confirmed = confirm(
+                "Are you sure you want to request account deletion?\n\n" +
+                "Your account will enter a 30-day recovery period. " +
+                "You can request restoration during this period, " +
+                "provided deletion processing has not begun.\n\n" +
+                "This request does not immediately delete your account."
+            );
+
+            if (!confirmed) return;
+
+            deleteButton.disabled = true;
+            deleteButton.textContent = "Processing...";
+
+            try {
+
+                const { data, error } =
+                    await supabase.rpc(
+                        "request_account_deletion"
+                    );
+
+                if (error) throw error;
+
+                deletionRequestedAt = data;
+
+                updateDeletionUI();
+
+                alert(
+                    "Your deletion request has been recorded.\n\n" +
+                    "You can restore your account during the 30-day " +
+                    "recovery period, provided processing has not begun."
+                );
+
+            } catch (error) {
+
+                console.error(
+                    "Account deletion request failed:",
+                    error
+                );
+
+                alert(
+                    "Could not submit your deletion request. " +
+                    "Please try again."
+                );
+
+            } finally {
+
+                deleteButton.textContent = "Delete Account";
+
+                updateDeletionUI();
+
+            }
+
+        });
+
+        // ==========================================
+        // RESTORE ACCOUNT
+        // ==========================================
+
+        restoreButton.addEventListener("click", async function() {
+
+            if (!deletionRequestedAt) {
+                alert("There is no pending deletion request.");
+                return;
+            }
+
+            const confirmed = confirm(
+                "Do you want to restore your StudyPilot account?"
+            );
+
+            if (!confirmed) return;
+
+            restoreButton.disabled = true;
+            restoreButton.textContent = "Restoring...";
+
+            try {
+
+                const { data, error } =
+                    await supabase.rpc(
+                        "restore_student_account"
+                    );
+
+                if (error) throw error;
+
+                if (data !== true) {
+                    throw new Error(
+                        "The account could not be restored."
+                    );
+                }
+
+                deletionRequestedAt = null;
+
+                updateDeletionUI();
+
+                alert(
+                    "Your StudyPilot account has been restored successfully!"
+                );
+
+            } catch (error) {
+
+                console.error(
+                    "Account restoration failed:",
+                    error
+                );
+
+                alert(
+                    "Could not restore your account. " +
+                    "The recovery period may have expired, " +
+                    "or deletion processing may have begun."
+                );
+
+            } finally {
+
+                restoreButton.textContent = "Restore Account";
+
+                updateDeletionUI();
+
+            }
 
         });
 
@@ -122,7 +318,7 @@ document.addEventListener("DOMContentLoaded", async function() {
         alert(
             "Could not load your profile. Please try again."
         );
+
     }
 
 });
-
