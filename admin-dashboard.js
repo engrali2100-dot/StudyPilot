@@ -831,6 +831,28 @@ function renderLiveActivity(rows) {
 // ==========================================
 // POPULAR PAGES
 // ==========================================
+function renderPopularPages(rows) {
+    const container = document.getElementById("popularPages");
+
+    if (!container) return;
+
+    container.replaceChildren();
+
+    if (!rows.length) {
+        showTableMessage(container, "No analytics data available yet.");
+        return;
+    }
+
+    rows.forEach(item => {
+        const row = document.createElement("tr");
+
+        row.appendChild(createCell(item.page_path));
+        row.appendChild(createCell(item.total_views));
+        row.appendChild(createCell(item.unique_visitors));
+
+        container.appendChild(row);
+    });
+}
 
 function renderRecentViews(rows) {
     const container = document.getElementById("recentPageViews");
