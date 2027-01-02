@@ -189,61 +189,76 @@ document.addEventListener("DOMContentLoaded", async function() {
         // REQUEST ACCOUNT DELETION
         // ==========================================
 
-        deleteButton.addEventListener("click", async function() {
+      
+deleteButton.addEventListener("click", async function() {
 
-            const confirmed = confirm(
-                "Are you sure you want to request account deletion?\n\n" +
-                "Your account will enter a 30-day recovery period. " +
-                "You can request restoration during this period, " +
-                "provided deletion processing has not begun.\n\n" +
-                "This request does not immediately delete your account."
+    const confirmed = confirm(
+        "Are you sure you want to request account deletion?\n\n" +
+        "Your account will enter a 30-day recovery period. " +
+        "You can request restoration during this period, " +
+        "provided deletion processing has not begun.\n\n" +
+        "You will be logged out after submitting this request."
+    );
+
+    if (!confirmed) return;
+
+    deleteButton.disabled = true;
+    deleteButton.textContent = "Processing...";
+
+    try {
+
+        const { data, error } =
+            await supabase.rpc("request_account_deletion");
+
+        if (error) throw error;
+
+        deletionRequestedAt = data;
+
+        updateDeletionUI();
+
+        alert(
+            "Your deletion request has been recorded.\n\n" +
+            "You will now be logged out. " +
+            "You can sign in again during the 30-day recovery period " +
+            "to restore your account."
+        );
+
+        // Log the student out
+        const { error: signOutError } =
+            await supabase.auth.signOut();
+
+        if (signOutError) {
+
+            console.error("Logout failed:", signOutError);
+
+            alert(
+                "Your deletion request was saved, but automatic logout failed. " +
+                "Please log out manually."
             );
 
-            if (!confirmed) return;
+            return;
+        }
 
-            deleteButton.disabled = true;
-            deleteButton.textContent = "Processing...";
+        // Return to login page
+        window.location.replace("login.html");
 
-            try {
+    } catch (error) {
 
-                const { data, error } =
-                    await supabase.rpc(
-                        "request_account_deletion"
-                    );
+        console.error("Account deletion request failed:", error);
 
-                if (error) throw error;
+        alert(
+            "Could not complete your deletion request. Please try again."
+        );
 
-                deletionRequestedAt = data;
+    } finally {
 
-                updateDeletionUI();
+        deleteButton.textContent = "Delete Account";
+        updateDeletionUI();
 
-                alert(
-                    "Your deletion request has been recorded.\n\n" +
-                    "You can restore your account during the 30-day " +
-                    "recovery period, provided processing has not begun."
-                );
+    }
 
-            } catch (error) {
+});
 
-                console.error(
-                    "Account deletion request failed:",
-                    error
-                );
-
-                alert(
-                    "Could not submit your deletion request. " +
-                    "Please try again."
-                );
-
-            } finally {
-
-                deleteButton.textContent = "Delete Account";
-
-                updateDeletionUI();
-
-            }
-
-        });
 
         // ==========================================
         // RESTORE ACCOUNT

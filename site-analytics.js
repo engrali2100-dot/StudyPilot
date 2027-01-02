@@ -1,22 +1,54 @@
 
-(() => {
+"use strict";
+
+(async function () {
+
     const ANALYTICS_URL =
         "https://adtoebriudsckgpjrrcm.supabase.co/functions/v1/track-visitor";
 
     const VISITOR_KEY = "studyPilotVisitorId";
 
     // Never track the private developer dashboard.
-    if (window.location.pathname.endsWith("/admin-dashboard.html")) {
+    if (
+        window.location.pathname.endsWith("/admin-dashboard.html")
+    ) {
         return;
+    }
+
+    // Require the shared Supabase client.
+    const supabase = window.StudyPilotSupabase;
+
+    if (!supabase) {
+        console.warn("Analytics skipped: Supabase unavailable.");
+        return;
+    }
+
+    // Only track authenticated students.
+    try {
+
+        const { data, error } =
+            await supabase.auth.getSession();
+
+        if (error || !data.session) {
+            return;
+        }
+
+    } catch (error) {
+
+        console.error("Analytics authentication check failed:", error);
+        return;
+
     }
 
     // Generate an anonymous UUID.
     function generateVisitorId() {
+
         if (crypto.randomUUID) {
             return crypto.randomUUID();
         }
 
         if (crypto.getRandomValues) {
+
             const bytes = new Uint8Array(16);
             crypto.getRandomValues(bytes);
 
@@ -41,7 +73,9 @@
 
     // Reuse the same anonymous visitor ID across pages.
     function getVisitorId() {
+
         try {
+
             let id = localStorage.getItem(VISITOR_KEY);
 
             if (
@@ -58,8 +92,11 @@
             }
 
             return id;
+
         } catch {
+
             return generateVisitorId();
+
         }
     }
 
@@ -69,7 +106,7 @@
 
     const pagePath = window.location.pathname || "/";
 
-    // Record this page visit.
+    // Record this authenticated visitor.
     fetch(ANALYTICS_URL, {
         method: "POST",
         mode: "cors",
@@ -85,4 +122,5 @@
     }).catch(() => {
         // Analytics failures must never interrupt the website.
     });
+
 })();

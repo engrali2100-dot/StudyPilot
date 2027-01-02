@@ -832,64 +832,12 @@ function renderLiveActivity(rows) {
 // POPULAR PAGES
 // ==========================================
 
-function renderPopularPages(rows) {
-    const container = document.getElementById("popularPages");
-
-    container.replaceChildren();
-
-    if (!rows.length) {
-        container.textContent = "No page statistics available yet.";
-        return;
-    }
-
-    const table = document.createElement("table");
-    table.className = "data-table";
-
-    const header = document.createElement("tr");
-
-    ["Page", "Views", "Unique Visitors"].forEach(value => {
-        const th = document.createElement("th");
-        th.textContent = value;
-        header.appendChild(th);
-    });
-
-    table.appendChild(header);
-
-    rows.slice(0, 3).forEach(item => {
-        const row = document.createElement("tr");
-
-        row.appendChild(createCell(item.page_path));
-        row.appendChild(createCell(item.total_views));
-        row.appendChild(createCell(item.unique_visitors));
-
-        table.appendChild(row);
-    });
-
-    container.appendChild(table);
-}
-
-// ==========================================
-// RECENT PAGE VIEWS
-// ==========================================
-
 function renderRecentViews(rows) {
     const container = document.getElementById("recentPageViews");
 
+    if (!container) return;
+
     container.replaceChildren();
-
-    const tableHeader = document.querySelector(
-        "table thead tr"
-    );
-
-    if (tableHeader) {
-        tableHeader.replaceChildren();
-
-        ["Page", "Viewed At"].forEach(value => {
-            const th = document.createElement("th");
-            th.textContent = value;
-            tableHeader.appendChild(th);
-        });
-    }
 
     if (!rows.length) {
         showTableMessage(container, "No recent page views yet.");
